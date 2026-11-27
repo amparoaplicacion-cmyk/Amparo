@@ -71,15 +71,11 @@ def cobrar_con_split(db, pago, payment_fields, access_token_prestador):
     ejecutar ningún paso de transferencia posterior (ver disbursement_prestador,
     confirmado no viable por MP, ticket WCS-44983).
 
-    application_fee = comision_solicitante (el 15% que se le cobra de más al
-    solicitante) — NO se suma la comisión del prestador. Decisión de negocio:
-    Amparo deja de cobrarle al prestador su comisión aparte; en su lugar, la
-    comisión de procesamiento que MP le descuenta al prestador (por ser quien
-    cobra, con su access_token) cumple ese rol. El monto real que le queda al
-    prestador surge de lo que MP efectivamente acredite (net_received_amount),
-    no de un porcentaje fijo — por eso el llamador debe leer ese valor y
-    recalcular pagos.comision_prestador/monto_neto con el número real, en vez
-    de asumir el 7% que se usaba antes del split.
+    application_fee = comision_solicitante (15%) + comision_prestador (7%).
+    La comisión de procesamiento de MP la descuenta MP de la parte del
+    prestador (quien cobra con su access_token). Lo que realmente le queda al
+    prestador es net_received_amount: el llamador lo guarda en
+    pagos.monto_neto para que mail y pantallas muestren el número real.
 
     payment_fields: dict con transaction_amount, token, payment_method_id,
     description, payer — igual a lo que arma _cobrar_tarjeta_automatico.
@@ -92,7 +88,12 @@ def cobrar_con_split(db, pago, payment_fields, access_token_prestador):
     """
     import mercadopago
 
-    application_fee = round(float(pago['comision_solicitante'] or 0), 2)
+    # Decisión del dueño (27/11/2026): Amparo se lleva su 15% (solicitante) + su
+    # 7% (prestador). La comisión de MP la descuenta MP de la parte del
+    # prestador (reglas de MP para split 1:1). Ej.: servicio $10.000 → tarjeta
+    # $11.500 → Amparo $2.200 → prestador $11.500 - $2.200 - comisión MP.
+    application_fee = round(float(pago['comision_solicitante'] or 0)
+                            + float(pago['comision_prestador'] or 0), 2)
     payment_data = dict(payment_fields)
     payment_data['application_fee'] = application_fee
 
