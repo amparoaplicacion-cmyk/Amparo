@@ -10,6 +10,15 @@
   <p class="greeting__date">{{ hoy }}</p>
 </div>
 
+{% if falta_vincular_mp %}
+<div style="background:#fff8e6;border:1px solid #f0d78a;border-radius:10px;padding:1rem;margin:0 0 1rem;">
+  <strong>💳 Vinculá tu cuenta de MercadoPago</strong><br>
+  Es donde vas a recibir el pago de cada servicio, en forma automática. Hasta que no la vincules
+  no vas a poder aceptar solicitudes.<br>
+  <a href="{{ url_for('prestador.perfil_editar') }}" style="font-weight:700;">Vincular ahora →</a>
+</div>
+{% endif %}
+
 <!-- INDICADORES 2x2 -->
 <div class="kpi-grid">
 

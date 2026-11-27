@@ -260,8 +260,12 @@ def dashboard():
         (pid, hoy)
     ).fetchall()
 
+    pr_mp = db.execute('SELECT mp_oauth_access_token FROM prestadores WHERE id=?', (pid,)).fetchone()
+    falta_vincular_mp = bool(_cfg_db('mp_client_id', '').strip()) and not (pr_mp and pr_mp['mp_oauth_access_token'])
+
     return render_template('prestador/dashboard.html',
                            hoy=hoy,
+                           falta_vincular_mp=falta_vincular_mp,
                            pendientes_count=pendientes_count,
                            proximo=proximo,
                            cobros_pendientes=round(cobros_pendientes, 2),
@@ -377,6 +381,19 @@ def servicio_aceptar(sid):
     if not s:
         flash('No se puede aceptar este servicio.', 'error')
         return redirect(url_for('prestador.servicios'))
+
+    # Sin cuenta de MercadoPago vinculada no se puede cobrar automáticamente
+    # (modelo Marketplace / split): no se deja aceptar, para que nunca quede un
+    # servicio hecho sin poder cobrarse.
+    if _cfg_db('mp_client_id', '').strip():
+        pr_mp = db.execute(
+            'SELECT mp_oauth_access_token FROM prestadores WHERE id=?', (pid,)
+        ).fetchone()
+        if not (pr_mp and pr_mp['mp_oauth_access_token']):
+            flash('Para aceptar servicios primero tenés que vincular tu cuenta de MercadoPago '
+                  '(es donde vas a recibir tus cobros). Hacelo acá abajo, en "Vincular con '
+                  'MercadoPago", y después volvé a aceptar la solicitud.', 'error')
+            return redirect(url_for('prestador.perfil_editar'))
 
     # Verificar antecedentes antes de aceptar
     estado_ant = _verificar_antecedentes_prestador(db, pid)
@@ -1180,7 +1197,9 @@ def mp_callback():
             timeout=15
         )
         data = resp.json()
-        print(f'[MP_OAUTH] Callback prestador={pid} HTTP={resp.status_code} resp={data}')
+        print(f'[MP_OAUTH] Callback prestador={pid} HTTP={resp.status_code} '
+              f'user_id={data.get("user_id")} scope={data.get("scope")} '
+              f'error={data.get("error") or data.get("message")}')
 
         if resp.status_code not in (200, 201) or not data.get('access_token'):
             msg = data.get('message') or data.get('error_description') or str(data)
