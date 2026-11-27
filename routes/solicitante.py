@@ -1573,7 +1573,23 @@ def _cobrar_tarjeta_automatico(db, pago_id, s, fid):
         card_id      = sol['mp_card_id']
         charge_token = None
 
+        # MP: un card token sirve UNA sola vez y vence a los 7 días. El token del
+        # requerimiento se usa solo si tiene menos de 6 días; si no, se genera
+        # uno nuevo desde la tarjeta guardada. Después de usarlo se borra, para
+        # que un reintento no use un token ya consumido.
+        token_req_vigente = False
         if s['cvv_token']:
+            try:
+                from datetime import datetime as _dt
+                _f = _dt.fromisoformat(str(s['cvv_token_fecha'])[:19]) if s['cvv_token_fecha'] else None
+                token_req_vigente = bool(_f) and (_dt.fromisoformat(str(ahora_argentina())[:19]) - _f).days < 6
+            except Exception:
+                token_req_vigente = False
+            db.execute('UPDATE servicios SET cvv_token=NULL WHERE id=?', (s['id'],))
+            if not token_req_vigente:
+                print(f'[COBRO_AUTO] Token CVV del requerimiento vencido (fecha={s["cvv_token_fecha"]}) — se genera uno nuevo')
+
+        if token_req_vigente:
             charge_token = s['cvv_token']
             print(f'[COBRO_AUTO] Usando token CVV pre-validado del requerimiento: {charge_token[:10]}...')
         else:
@@ -1593,9 +1609,16 @@ def _cobrar_tarjeta_automatico(db, pago_id, s, fid):
                 charge_token = sol['mp_card_token']
                 print(f'[COBRO_AUTO] Usando token directo (fallback)')
 
+        from routes.prestador import _mp_oauth_refresh
+        access_token_prestador = _mp_oauth_refresh(db, pago['prestador_id']) if pago['prestador_id'] else None
+
         payer = {'email': sol['email']}
-        if customer_id:
-            payer['id'] = customer_id  # requerido por MP Customers API para cobro con tarjeta guardada
+        if customer_id and not access_token_prestador:
+            # requerido por MP Customers API para cobro con tarjeta guardada.
+            # En split NO se manda: el customer es de la cuenta de Amparo y el
+            # cobro se crea con el token del prestador (MP lo rechazaría por
+            # "invalid users involved").
+            payer['id'] = customer_id
 
         payment_data = {
             'transaction_amount': monto_total,
@@ -1609,9 +1632,6 @@ def _cobrar_tarjeta_automatico(db, pago_id, s, fid):
         # se crea con SU access_token + application_fee y el reparto ocurre
         # en el mismo pago — ya no hace falta transferencia posterior
         # (ver routes/financiero.py:cobrar_con_split y ticket MP WCS-44983).
-        from routes.prestador import _mp_oauth_refresh
-        access_token_prestador = _mp_oauth_refresh(db, pago['prestador_id']) if pago['prestador_id'] else None
-
         if access_token_prestador:
             from routes.financiero import cobrar_con_split
             print(f'[COBRO_AUTO] Prestador {pago["prestador_id"]} vinculado a MP — cobrando con split')
