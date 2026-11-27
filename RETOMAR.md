@@ -61,7 +61,12 @@
 
 ## Próximo paso (cuando vuelva Julia, ~lunes 30/11 o martes 1/12)
 1. Subir a PythonAnywhere: cd ~/amparo && git pull → Web → Reload.
-2. Con Julia: perfil de Julia → "Vincular con MercadoPago" (cuenta MP de Julia).
+2. Plan decidido: instalar la app en el celular de JULIA (Android: Chrome →
+   https://amparoaplicacion.pythonanywhere.com/prestador/login → ⋮ → "Instalar app";
+   iPhone: Safari → Compartir → "Agregar a inicio"), que entre con su usuario de Amparo
+   → Editar perfil → "Vincular con MercadoPago" con SU cuenta MP desde SU celular
+   (así MP no pide validación facial). El servicio de prueba lo hace el dueño desde
+   su celular.
    Si queda VERDE, la causa era la Redirect URL.
 3. Que Julia tenga "dinero disponible al instante" en su cuenta MP.
 4. Servicio de prueba completo y verificar: a Julia le llega lo suyo y a Amparo el
