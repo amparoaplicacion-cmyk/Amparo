@@ -19,6 +19,10 @@
   la comisión del marketplace se libera aparte. Requisito del vendedor: KYC 6.
 - 20/11/2026: se le respondió a MP con los datos del intento del 11/11 y la consulta
   sobre "dinero disponible al instante" en split. Esperando respuesta.
+- 27/11/2026: llegó un aviso automático de MP ("tu solicitud sigue abierta, respondé
+  antes del 01/12 o se cierra"). Nuestro mensaje del 20/11 sí había salido. Se respondió
+  el aviso el 27/11 pidiendo que no cierren el ticket y preguntando en qué estado está
+  la revisión. Si vuelve a llegar un aviso así, contestarlo siempre antes de la fecha.
 - Seguir el ticket desde el botón "Revisar solicitud" del mail (las respuestas no
   siempre llegan por mail). Si para el 24/11 no hay novedades, mandar un seguimiento.
 
