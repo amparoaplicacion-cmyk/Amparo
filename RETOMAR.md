@@ -1,4 +1,4 @@
-# Para retomar el proyecto AMPARO (actualizado el 11/11/2026)
+# Para retomar el proyecto AMPARO (actualizado el 27/11/2026)
 
 ## Estado
 - El código del modelo Marketplace (OAuth + application_fee) ya está hecho y en main.
@@ -23,6 +23,15 @@
   antes del 01/12 o se cierra"). Nuestro mensaje del 20/11 sí había salido. Se respondió
   el aviso el 27/11 pidiendo que no cierren el ticket y preguntando en qué estado está
   la revisión. Si vuelve a llegar un aviso así, contestarlo siempre antes de la fecha.
+- 27/11/2026 (tarde): respondió MP. No identifican la causa; no confirman ningún
+  "allow_flow"; no piden cuenta negocio; ofrecen formulario de evaluación comercial
+  (https://www.mercadopago.com.ar/herramientas-para-vender/cobrar/contacto) — NO enviado.
+- ** 27/11/2026: CAUSA PROBABLE ENCONTRADA **: en el panel de MP (Tus integraciones →
+  Amparo-Platafoma → Configuración de la aplicación → Configuración avanzada) la
+  Redirect URL era https://www.mercadopago.com, pero el código manda
+  https://amparoaplicacion.pythonanywhere.com/prestador/mercadopago/callback. Deben
+  coincidir exactamente. El dueño la CORRIGIÓ y guardó el 27/11. PKCE = No.
+  La app figura con Producto integrado = Checkout Pro (no aparece "Marketplace").
 - Seguir el ticket desde el botón "Revisar solicitud" del mail (las respuestas no
   siempre llegan por mail). Si para el 24/11 no hay novedades, mandar un seguimiento.
 
@@ -50,18 +59,30 @@
 - La base que usa la app en PythonAnywhere es ~/amparo/amparo.db (hay otra suelta en
   ~/amparo.db que no se usa).
 
-## Próximo paso
-- Esperar la respuesta de MP. Cuando habiliten allow_flow, volver a casa de Julia y
-  repetir: perfil de Julia → Editar perfil → "Vincular con Mercado Pago" (con la cuenta
-  MP de Julia, no la de Amparo). Si el recuadro queda verde, hacer un servicio de prueba
-  y verificar que la plata le llegue directo a Julia.
+## Próximo paso (cuando vuelva Julia, ~lunes 30/11 o martes 1/12)
+1. Subir a PythonAnywhere: cd ~/amparo && git pull → Web → Reload.
+2. Con Julia: perfil de Julia → "Vincular con MercadoPago" (cuenta MP de Julia).
+   Si queda VERDE, la causa era la Redirect URL.
+3. Que Julia tenga "dinero disponible al instante" en su cuenta MP.
+4. Servicio de prueba completo y verificar: a Julia le llega lo suyo y a Amparo el
+   15% + 7%. Mirar en el log [COBRO_SPLIT] el net_received_amount y fee_details.
+5. Si el cobro con split falla por el token de la tarjeta (errores 140/150/2006/
+   "card token"), activar el plan B (ver abajo).
 
 ## Pendientes de código
-- El token de la tarjeta se genera con las credenciales de Amparo, pero el cobro con
-  split usa el access_token del prestador (routes/solicitante.py, ~línea 1543).
-  Probablemente MP lo rechace: hay que generar el token con la public_key del prestador
-  (prestadores.mp_oauth_public_key).
-- ARREGLADO EN CÓDIGO el 20/11 (falta subir a PythonAnywhere): el 11/11 la app intentó
+- HECHO 27/11 (commit 548a724): en el cobro con split ya no se manda payer.id (customer
+  de Amparo) y el card token se regenera si tiene >= 6 días (MP: vence a los 7 días y es
+  de un solo uso). INCERTIDUMBRE: la documentación de MP se contradice sobre si una
+  tarjeta guardada en la cuenta de Amparo sirve para cobrar con el token del
+  prestador. Solo se sabe probándolo. Plan B propuesto (no hecho todavía): al
+  confirmar fin de servicio, Checkout Pro con preferencia creada con el token del
+  prestador + marketplace_fee (documentado por MP).
+- HECHO 27/11 (commit 6e3ae63): comisión Amparo en split = 15% solicitante + 7%
+  prestador (application_fee). La comisión de MP la paga el prestador. Ej.: servicio
+  $10.000 → tarjeta $11.500 → Amparo $2.200 → prestador $8.610 (con MP 6%).
+- HECHO 27/11 (commit 7f2ec02): el prestador no puede aceptar servicios sin MP
+  vinculado; aviso en su panel.
+- ARREGLADO EN CÓDIGO el 20/11 (subido a PythonAnywhere el 20/11): el 11/11 la app intentó
   el disbursement del pago 24 aunque el cobro fue RECHAZADO. Causa probable: el webhook
   de MP (/solicitante/pago/mp/webhook) y /pago/mp/ok liquidaban sin consultar el estado
   real del pago. Ahora ambos consultan a MP y solo liquidan si status == 'approved'
