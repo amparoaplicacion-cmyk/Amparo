@@ -3430,6 +3430,10 @@ def configuracion_pagos_mp():
         _set_cfg(db, 'mp_client_id', client_id)
         if client_secret and not set(client_secret) <= {'*'}:
             _set_cfg(db, 'mp_client_secret', client_secret)
+        cobro_modo = request.form.get('cobro_modo', 'tarjeta_guardada')
+        if cobro_modo not in ('tarjeta_guardada', 'checkout_pro'):
+            cobro_modo = 'tarjeta_guardada'
+        _set_cfg(db, 'cobro_modo', cobro_modo)
         db.commit()
         flash('Configuración de pagos guardada correctamente.', 'success')
         return redirect(url_for('admin.configuracion_pagos_mp'))
@@ -3444,6 +3448,7 @@ def configuracion_pagos_mp():
         'mp_webhook_url':    _cfg(db, 'mp_webhook_url', ''),
         'mp_client_id':      _cfg(db, 'mp_client_id', ''),
         'mp_client_secret':  secret_mask,
+        'cobro_modo':        _cfg(db, 'cobro_modo', 'tarjeta_guardada') or 'tarjeta_guardada',
     }
     return render_template('admin/configuracion/pagos.html',
                            config=config, seccion_activa='configuracion', **_ctx())

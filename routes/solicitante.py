@@ -953,6 +953,20 @@ def contratacion_pagar_procesar(sid):
         flash('No hay pago pendiente.', 'error')
         return redirect(url_for('solicitante.contratacion_detalle', sid=sid))
 
+    # Prestador con MP vinculado: el cobro tiene que ser con split (si no, la
+    # plata quedaría toda en la cuenta de Amparo y habría que transferir a mano).
+    tk_pr = _token_prestador_de_pago(db, pago)
+    if tk_pr:
+        if _modo_cobro() == 'checkout_pro':
+            return _redirigir_a_pago_split(db, pago, tk_pr)
+        _cobrar_tarjeta_automatico(db, pago['id'], s, fid)
+        estado = db.execute('SELECT estado FROM pagos WHERE id=?', (pago['id'],)).fetchone()['estado']
+        if estado == 'LIQUIDADO':
+            flash('✅ Pago aprobado con tu tarjeta.', 'success')
+            return redirect(url_for('solicitante.contratacion_detalle', sid=sid, calificar=1))
+        flash('El pago fue rechazado. Verificá tu tarjeta en Mi Cuenta e intentá de nuevo.', 'error')
+        return redirect(url_for('solicitante.contratacion_pagar', sid=sid))
+
     access_token = _cfg_db('mp_access_token', '').strip()
 
     solicitante = db.execute(
@@ -1275,33 +1289,90 @@ def _procesar_pago(db, pago, s, metodo, referencia, split_aplicado=False):
         print(f'[DISBURSEMENT] Error inesperado en pago {pago["id"]}: {e}')
 
 
-def _mp_consultar_pago(mp_pid):
+def _mp_consultar_pago(mp_pid, access_token=None):
     """
-    Consulta a MP el estado real de un pago (con las credenciales de Amparo).
-    Retorna (status, external_reference) o (None, None) si no se pudo consultar.
+    Consulta a MP el estado real de un pago. Por defecto con las credenciales
+    de Amparo; los pagos con split son de la cuenta del PRESTADOR, así que para
+    esos hay que pasar su access_token.
+    Retorna (status, external_reference, data) o (None, None, {}) si no se pudo.
     Nunca hay que marcar un pago como cobrado sin pasar por acá: los avisos de
     MP (webhook) y los redirects de Checkout Pro llegan también para pagos
-    rechazados (bug del 11/11/2026: pago 24 rechazado → se intentó transferir).
+    rechazados (bug del 11/11/2026: pago 24 rechazado -> se intentó transferir).
     """
     if not mp_pid:
-        return None, None
+        return None, None, {}
     try:
         import requests as _req
-        at = _cfg_db('mp_access_token', '').strip()
+        at = (access_token or _cfg_db('mp_access_token', '')).strip()
         if not at:
-            return None, None
+            return None, None, {}
         r = _req.get(
             f'https://api.mercadopago.com/v1/payments/{mp_pid}',
             headers={'Authorization': f'Bearer {at}'}, timeout=10
         )
         if r.status_code != 200:
             print(f'[MP_CONSULTA] pago MP {mp_pid}: HTTP {r.status_code}')
-            return None, None
+            return None, None, {}
         data = r.json()
-        return data.get('status'), data.get('external_reference')
+        return data.get('status'), data.get('external_reference'), data
     except Exception as e:
         print(f'[MP_CONSULTA] Error consultando pago MP {mp_pid}: {e}')
-        return None, None
+        return None, None, {}
+
+
+def _token_prestador_de_pago(db, pago):
+    """access_token OAuth vigente del prestador del pago, o None si no vinculó MP."""
+    if not pago or not pago['prestador_id']:
+        return None
+    from routes.prestador import _mp_oauth_refresh
+    return _mp_oauth_refresh(db, pago['prestador_id'])
+
+
+def _modo_cobro():
+    """'tarjeta_guardada' (plan A, por defecto) o 'checkout_pro' (plan B)."""
+    return (_cfg_db('cobro_modo', 'tarjeta_guardada') or 'tarjeta_guardada').strip()
+
+
+def _servicio_con_prestador(db, servicio_id):
+    return db.execute(
+        """SELECT s.*, u.nombre || ' ' || u.apellido AS prestador_nombre
+           FROM servicios s
+           JOIN prestadores pr ON pr.id = s.prestador_id
+           JOIN usuarios u ON u.id = pr.usuario_id
+           WHERE s.id=?""", (servicio_id,)
+    ).fetchone()
+
+
+def _liquidar_pago_checkout(db, pago, mp_pid, data, split):
+    """Liquida un pago aprobado que vino por Checkout Pro (redirect o webhook)."""
+    s = _servicio_con_prestador(db, pago['servicio_id'])
+    if not s:
+        return
+    if split:
+        net = (data.get('transaction_details') or {}).get('net_received_amount')
+        print(f'[COBRO_SPLIT_CP] pago={pago["id"]} mp={mp_pid} net_received_amount={net} '
+              f'fee_details={data.get("fee_details")}')
+        if net is not None:
+            db.execute('UPDATE pagos SET monto_neto=? WHERE id=?', (round(float(net), 2), pago['id']))
+            pago = db.execute('SELECT * FROM pagos WHERE id=?', (pago['id'],)).fetchone()
+    _procesar_pago(db, pago, s, 'mercadopago', mp_pid, split_aplicado=split)
+    db.commit()
+
+
+def _redirigir_a_pago_split(db, pago, access_token_prestador):
+    """Plan B: manda al solicitante a la pantalla de pago de MP (split)."""
+    from routes.financiero import crear_preferencia_split
+    s = _servicio_con_prestador(db, pago['servicio_id'])
+    nombre = (s['prestador_nombre'] if s else '') or ''
+    tipo = pago['tipo_pago'] or 'servicio'
+    titulo = (f'Servicio AMPARO - {nombre}' if tipo == 'servicio'
+              else f'Penalidad AMPARO - {nombre}')
+    base_url = (_cfg_db('app_url', '') or request.host_url).rstrip('/')
+    init_point, detalle = crear_preferencia_split(pago, titulo, base_url, access_token_prestador)
+    if init_point:
+        return redirect(init_point)
+    flash(f'No se pudo abrir la pantalla de pago de Mercado Pago ({detalle}). Intentá de nuevo.', 'error')
+    return redirect(url_for('solicitante.contratacion_pagar', sid=pago['servicio_id']))
 
 
 @solicitante_bp.route('/pago/mp/ok')
@@ -1322,10 +1393,16 @@ def pago_mp_ok():
                    JOIN usuarios u ON u.id = pr.usuario_id
                    WHERE s.id=?""", (pago['servicio_id'],)
             ).fetchone()
-            status, ext_ref = _mp_consultar_pago(mp_pid)
+            status, ext_ref, data = _mp_consultar_pago(mp_pid)
+            split = False
+            if status is None:
+                tk_pr = _token_prestador_de_pago(db, pago)
+                if tk_pr:
+                    # pago con split: es de la cuenta del prestador
+                    status, ext_ref, data = _mp_consultar_pago(mp_pid, tk_pr)
+                    split = status is not None
             if s and status == 'approved' and str(ext_ref) == str(pago_id):
-                _procesar_pago(db, pago, s, 'mercadopago', mp_pid)
-                db.commit()
+                _liquidar_pago_checkout(db, pago, mp_pid, data, split)
             elif status != 'approved':
                 print(f'[PAGO_MP_OK] pago={pago_id} mp={mp_pid} status={status} — NO se liquida')
                 flash('Tu pago todavía no figura como aprobado. Te avisaremos cuando se confirme.', 'info')
@@ -1354,36 +1431,46 @@ def pago_mp_fallo():
 
 @solicitante_bp.route('/pago/mp/webhook', methods=['POST'])
 def pago_mp_webhook():
-    data = request.get_json(silent=True) or {}
-    if data.get('type') == 'payment':
-        mp_pid = str(data.get('data', {}).get('id', ''))
+    body = request.get_json(silent=True) or {}
+    if body.get('type') == 'payment':
+        mp_pid = str(body.get('data', {}).get('id', ''))
         if mp_pid:
-            db   = get_db()
-            # Primero confirmar con MP que el pago está APROBADO. El aviso
-            # llega también para pagos rechazados (bug del pago 24, 11/11/2026).
-            status, ext_ref = _mp_consultar_pago(mp_pid)
-            if status != 'approved':
-                print(f'[WEBHOOK_MP] pago MP {mp_pid} status={status} — se ignora')
-                return '', 200
+            db = get_db()
+            # Pago de Amparo ya conocido (cobro automático que quedó en proceso)
             pago = db.execute(
                 "SELECT * FROM pagos WHERE referencia_pago=? OR token_externo=?",
                 (mp_pid, mp_pid)
             ).fetchone()
-            if not pago and ext_ref:
-                pago = db.execute(
-                    "SELECT * FROM pagos WHERE id=?", (ext_ref,)
-                ).fetchone()
+            pago_id_arg = request.args.get('pago_id', type=int)
+            if not pago and pago_id_arg:
+                pago = db.execute('SELECT * FROM pagos WHERE id=?', (pago_id_arg,)).fetchone()
+
+            # Confirmar con MP que el pago está APROBADO. El aviso llega también
+            # para pagos rechazados (bug del pago 24, 11/11/2026). Los pagos con
+            # split son de la cuenta del prestador: se consultan con su token.
+            split = False
+            status, ext_ref, data = _mp_consultar_pago(mp_pid)
+            if status is None and pago:
+                tk_pr = _token_prestador_de_pago(db, pago)
+                if tk_pr:
+                    status, ext_ref, data = _mp_consultar_pago(mp_pid, tk_pr)
+                    split = status is not None
+            if status != 'approved':
+                print(f'[WEBHOOK_MP] pago MP {mp_pid} status={status} — se ignora')
+                return '', 200
+
+            if pago:
+                # Debe ser el mismo pago: por referencia_pago o por external_reference
+                coincide = (str(pago['referencia_pago'] or '') == mp_pid
+                            or str(ext_ref) == str(pago['id']))
+                if not coincide:
+                    print(f'[WEBHOOK_MP] pago MP {mp_pid} no corresponde al pago {pago["id"]} — se ignora')
+                    return '', 200
+            elif ext_ref:
+                pago = db.execute("SELECT * FROM pagos WHERE id=?", (ext_ref,)).fetchone()
+
             if pago and pago['estado'] == 'PENDIENTE':
-                s = db.execute(
-                    """SELECT s.*, u.nombre || ' ' || u.apellido AS prestador_nombre
-                       FROM servicios s
-                       JOIN prestadores pr ON pr.id = s.prestador_id
-                       JOIN usuarios u ON u.id = pr.usuario_id
-                       WHERE s.id=?""", (pago['servicio_id'],)
-                ).fetchone()
-                if s:
-                    _procesar_pago(db, pago, s, 'mercadopago', mp_pid)
-                    db.commit()
+                _liquidar_pago_checkout(db, pago, mp_pid, data, split)
     return '', 200
 
 
@@ -1748,7 +1835,14 @@ def contratacion_confirmar_fin(sid):
     monto, pago_id = _crear_pago_por_servicio(db, s, fid)
     db.commit()
 
-    # Cobro automático con tarjeta registrada
+    pago = db.execute('SELECT * FROM pagos WHERE id=?', (pago_id,)).fetchone()
+    tk_pr = _token_prestador_de_pago(db, pago)
+    if tk_pr and _modo_cobro() == 'checkout_pro':
+        # Plan B: el solicitante paga con su tarjeta en la pantalla de MP (split)
+        flash('✅ Servicio confirmado. Completá el pago en Mercado Pago.', 'success')
+        return _redirigir_a_pago_split(db, pago, tk_pr)
+
+    # Plan A: cobro automático con tarjeta registrada
     _cobrar_tarjeta_automatico(db, pago_id, s, fid)
 
     flash('✅ Servicio confirmado.', 'success')

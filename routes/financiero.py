@@ -111,6 +111,58 @@ def cobrar_con_split(db, pago, payment_fields, access_token_prestador):
     return status == 'approved', mp_pid, detalle, net_recibido
 
 
+def crear_preferencia_split(pago, titulo, base_url, access_token_prestador):
+    """
+    PLAN B de cobro (config cobro_modo = 'checkout_pro'): arma una preferencia
+    de Checkout Pro creada con el access_token OAuth del PRESTADOR y con
+    marketplace_fee = comisión de Amparo (15% solicitante + 7% prestador).
+    El solicitante paga con su tarjeta en la pantalla de MP y MP reparte en el
+    mismo cobro (documentado por MP para split 1:1 con Checkout Pro).
+
+    Retorna (init_point: str|None, detalle: str).
+    """
+    import mercadopago
+
+    monto_total = round(float(pago['monto_bruto'] or 0) + float(pago['comision_solicitante'] or 0), 2)
+    marketplace_fee = round(float(pago['comision_solicitante'] or 0)
+                            + float(pago['comision_prestador'] or 0), 2)
+    pid = pago['id']
+    sid = pago['servicio_id']
+    preference_data = {
+        'items': [{
+            'title': titulo,
+            'quantity': 1,
+            'unit_price': monto_total,
+            'currency_id': 'ARS',
+        }],
+        'marketplace_fee': marketplace_fee,
+        'back_urls': {
+            'success': f'{base_url}/solicitante/pago/mp/ok?pago_id={pid}&sid={sid}',
+            'failure': f'{base_url}/solicitante/pago/mp/fallo?pago_id={pid}&sid={sid}',
+            'pending': f'{base_url}/solicitante/pago/mp/pendiente?pago_id={pid}&sid={sid}',
+        },
+        'auto_return': 'approved',
+        # pago_id en la URL: el pago es de la cuenta del prestador, así que para
+        # consultarlo hace falta saber de qué prestador es (ver webhook).
+        'notification_url': f'{base_url}/solicitante/pago/mp/webhook?pago_id={pid}',
+        'external_reference': str(pid),
+    }
+    try:
+        sdk  = mercadopago.SDK(access_token_prestador)
+        resp = sdk.preference().create(preference_data)
+        pref = resp.get('response', {})
+        print(f'[PREF_SPLIT] pago={pid} total={monto_total} marketplace_fee={marketplace_fee} '
+              f'status={resp.get("status")} id={pref.get("id")} '
+              f'error={pref.get("message") or pref.get("error")}')
+        init_point = pref.get('init_point')
+        if init_point:
+            return init_point, 'ok'
+        return None, str(pref.get('message') or pref.get('error') or 'sin init_point')[:200]
+    except Exception as e:
+        print(f'[PREF_SPLIT] Error pago={pid}: {e}')
+        return None, str(e)[:200]
+
+
 def disbursement_prestador(db, pago_id, access_token):
     """
     Transfiere el monto_neto al prestador vía MP Transfers API.

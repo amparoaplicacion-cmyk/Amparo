@@ -72,16 +72,22 @@
 4. Servicio de prueba completo y verificar: a Julia le llega lo suyo y a Amparo el
    15% + 7%. Mirar en el log [COBRO_SPLIT] el net_received_amount y fee_details.
 5. Si el cobro con split falla por el token de la tarjeta (errores 140/150/2006/
-   "card token"), activar el plan B (ver abajo).
+   "card token"), activar el PLAN B: Admin → Configuración → Integración de Pagos →
+   "Forma de cobro" → Plan B → Guardar. Repetir el servicio de prueba: al confirmar el
+   fin, el solicitante paga con su tarjeta en la pantalla de MP (mismo reparto).
 
 ## Pendientes de código
 - HECHO 27/11 (commit 548a724): en el cobro con split ya no se manda payer.id (customer
   de Amparo) y el card token se regenera si tiene >= 6 días (MP: vence a los 7 días y es
   de un solo uso). INCERTIDUMBRE: la documentación de MP se contradice sobre si una
   tarjeta guardada en la cuenta de Amparo sirve para cobrar con el token del
-  prestador. Solo se sabe probándolo. Plan B propuesto (no hecho todavía): al
-  confirmar fin de servicio, Checkout Pro con preferencia creada con el token del
-  prestador + marketplace_fee (documentado por MP).
+  prestador. Solo se sabe probándolo.
+- HECHO 27/11: PLAN B listo y apagado (config cobro_modo = 'checkout_pro'; por defecto
+  'tarjeta_guardada' = plan A). Al confirmar fin de servicio arma una preferencia de
+  Checkout Pro con el token del prestador + marketplace_fee (15% + 7%). /pago/mp/ok y el
+  webhook consultan el pago con el token del prestador y liquidan solo si está aprobado.
+  La página "pagar" de un pago pendiente, si el prestador vinculó MP, ya no cobra a la
+  cuenta de Amparo sola (usa plan A o B). Probado con MP simulado.
 - HECHO 27/11 (commit 6e3ae63): comisión Amparo en split = 15% solicitante + 7%
   prestador (application_fee). La comisión de MP la paga el prestador. Ej.: servicio
   $10.000 → tarjeta $11.500 → Amparo $2.200 → prestador $8.610 (con MP 6%).

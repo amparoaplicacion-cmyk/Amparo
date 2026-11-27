@@ -66,6 +66,25 @@
       <small class="form-hint">Se guarda enmascarado. Dejá en blanco para no modificarlo.</small>
     </div>
 
+    <div class="form-group" style="border-top:1px solid #eee;padding-top:1.25rem;">
+      <label style="font-size:1rem;">💰 Forma de cobro al finalizar el servicio</label>
+      <small class="form-hint" style="margin-bottom:.75rem;">
+        En los dos casos el reparto es automático: comisión de Amparo (15% + 7%) a la cuenta de Amparo
+        y el resto directo a la cuenta MP del prestador.
+      </small>
+      <label style="font-weight:normal;display:block;margin-bottom:.5rem;">
+        <input type="radio" name="cobro_modo" value="tarjeta_guardada"
+               {% if config.cobro_modo != 'checkout_pro' %}checked{% endif %}>
+        <strong>Plan A — Tarjeta registrada</strong> (recomendado): se cobra sola la tarjeta que el
+        solicitante registró en Amparo.
+      </label>
+      <label style="font-weight:normal;display:block;">
+        <input type="radio" name="cobro_modo" value="checkout_pro"
+               {% if config.cobro_modo == 'checkout_pro' %}checked{% endif %}>
+        <strong>Plan B — Pantalla de Mercado Pago</strong> (respaldo): al confirmar el fin del servicio,
+        el solicitante paga con su tarjeta en la pantalla de MP.
+      </label>
+    </div>
 
     <div class="form-actions">
       <a href="{{ url_for('admin.configuracion') }}" class="btn btn-secondary">Cancelar</a>
