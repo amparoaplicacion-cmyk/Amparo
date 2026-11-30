@@ -65,7 +65,10 @@
   ~/amparo.db que no se usa).
 
 ## Próximo paso (cuando vuelva Julia, ~lunes 30/11 o martes 1/12)
-1. Subir a PythonAnywhere: cd ~/amparo && git pull → Web → Reload.
+1. HECHO 30/11: PythonAnywhere actualizado a 723818f. Credenciales verificadas: el
+   access token real está en ~/amparo/secrets.env (MP_ACCESS_TOKEN, APP_USR-, 72
+   caracteres) y tiene prioridad sobre la base (en la base quedó '****xxxx' por un bug
+   de la pantalla de admin, ya corregido). mp_client_id, mp_client_secret y app_url OK.
 2. Plan decidido: instalar la app en el celular de JULIA (Android: Chrome →
    https://amparoaplicacion.pythonanywhere.com/prestador/login → ⋮ → "Instalar app";
    iPhone: Safari → Compartir → "Agregar a inicio"), que entre con su usuario de Amparo
