@@ -3424,11 +3424,16 @@ def configuracion_pagos_mp():
         client_id     = request.form.get('mp_client_id', '').strip()
         client_secret = request.form.get('mp_client_secret', '').strip()
         _set_cfg(db, 'mp_public_key', public_key)
-        if access_token and not set(access_token) <= {'*'}:
+        # El formulario muestra los secretos enmascarados ('****' + últimos 4).
+        # Si vuelve el valor enmascarado (no se tocó el campo), NO se guarda:
+        # antes se pisaba el token real con '****xxxx' (detectado 30/11/2026).
+        def _es_mascara(v):
+            return v.startswith('*')
+        if access_token and not _es_mascara(access_token):
             _set_cfg(db, 'mp_access_token', access_token)
         _set_cfg(db, 'mp_webhook_url', webhook_url)
         _set_cfg(db, 'mp_client_id', client_id)
-        if client_secret and not set(client_secret) <= {'*'}:
+        if client_secret and not _es_mascara(client_secret):
             _set_cfg(db, 'mp_client_secret', client_secret)
         cobro_modo = request.form.get('cobro_modo', 'tarjeta_guardada')
         if cobro_modo not in ('tarjeta_guardada', 'checkout_pro'):
