@@ -32,6 +32,11 @@
   https://amparoaplicacion.pythonanywhere.com/prestador/mercadopago/callback. Deben
   coincidir exactamente. El dueño la CORRIGIÓ y guardó el 27/11. PKCE = No.
   La app figura con Producto integrado = Checkout Pro (no aparece "Marketplace").
+- 30/11/2026: MP confirmó que la Redirect URL era un punto de configuración que había
+  que corregir. Esperan el resultado de la vinculación. Para probar la vinculación NO
+  hace falta cobrar. Si funciona: avisarles (sin mandar códigos/tokens/secretos). Si
+  falla: mensaje visible + fecha y hora con zona horaria. NO cambiar otras
+  configuraciones del panel ni repetir vinculaciones en serie (UN intento).
 - Seguir el ticket desde el botón "Revisar solicitud" del mail (las respuestas no
   siempre llegan por mail). Si para el 24/11 no hay novedades, mandar un seguimiento.
 
