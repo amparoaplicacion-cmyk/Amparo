@@ -66,6 +66,23 @@
 - Seguir el ticket desde el botón "Revisar solicitud" del mail (las respuestas no
   siempre llegan por mail). Si para el 24/11 no hay novedades, mandar un seguimiento.
 
+## PRUEBA DEL 05/12/2026: CIRCUITO COMPLETO OK (plan B, tarjeta de crédito)
+- Servicio nuevo, todo desde el celular del dueño (Julia NO hizo falta: su vinculación
+  quedó guardada). Plan B activo. Pago 28: VISA crédito ICBC 9667, total $22,80.
+  Bruto 19,83; 15% = 2,97; 7% = 1,39 → Amparo $4,36 (movimiento COBRO 4,36);
+  comisión MP ~0,93; Julia neto $17,51 (monto_neto 17,51, COMPLETADO_SPLIT).
+  Mails con centavos OK. A la cuenta del dueño se ven $4,95 = 4,36 + 0,59 (pago 27).
+- PROBLEMA ABIERTO: a Julia le figura "Total a recibir el 23/dic $17,51" (no al
+  instante). Choca con la condición del dueño (cobro inmediato del prestador). Ayer
+  (pago 27, pagado con dinero en cuenta) pudo disponer al instante. Pasos: que Julia
+  revise su plazo de disponibilidad en su app MP; preguntar a MP en WCS-58435 (se le
+  pasó al dueño el texto el 05/12, confirmando además que la vinculación funcionó).
+- Decisión del dueño 05/12: el solicitante tiene que poder pagar con lo que quiera
+  (débito, crédito de cualquier banco, cuenta MP) → plan B (Checkout Pro) como forma
+  normal de cobro.
+- Mail al prestador dice "acreditado" aunque MP lo libere después: ajustar la plantilla
+  mail_pago_liquidado_cuerpo cuando se sepa el plazo.
+
 ## Resultado de la prueba del 04/12/2026 (VINCULACIÓN OK — se destrabó MP)
 - Julia vinculó su MP desde su celular: FUNCIONÓ (la causa era la Redirect URL).
 - Pago 26 (servicio 28, plan A, tarjeta guardada): MP rechazó con 400 "Customer not
