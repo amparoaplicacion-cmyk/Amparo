@@ -80,6 +80,9 @@
 - Decisión del dueño 05/12: el CIRCUITO DE PAGO SE DA POR COMPLETO. El plazo en que MP
   libera el dinero al prestador es tema de MP; si MP responde algo que se pueda mejorar
   desde Amparo, se hace, pero no bloquea.
+- Plan acordado 05/12: 06/12 prueba completa de toda la app (como las de marzo-abril);
+  ~08-09/12 prueba de pago con OTRA cuenta MP (amigo del dueño).
+- Cierre diario por mail: el dueño decidió dejarlo como está (un mail por día faltante).
 - Próxima prueba (~09/12): con un amigo que tiene MP, pagando con OTRA cuenta MP (no la
   del dueño) desde el celular del amigo, para ver el circuito y la confirmación de MP.
 - Decisión del dueño 05/12: el solicitante tiene que poder pagar con lo que quiera
