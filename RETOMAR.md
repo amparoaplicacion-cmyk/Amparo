@@ -77,6 +77,11 @@
   (pago 27, pagado con dinero en cuenta) pudo disponer al instante. Pasos: que Julia
   revise su plazo de disponibilidad en su app MP; preguntar a MP en WCS-58435 (se le
   pasó al dueño el texto el 05/12, confirmando además que la vinculación funcionó).
+- Decisión del dueño 05/12: el CIRCUITO DE PAGO SE DA POR COMPLETO. El plazo en que MP
+  libera el dinero al prestador es tema de MP; si MP responde algo que se pueda mejorar
+  desde Amparo, se hace, pero no bloquea.
+- Próxima prueba (~09/12): con un amigo que tiene MP, pagando con OTRA cuenta MP (no la
+  del dueño) desde el celular del amigo, para ver el circuito y la confirmación de MP.
 - Decisión del dueño 05/12: el solicitante tiene que poder pagar con lo que quiera
   (débito, crédito de cualquier banco, cuenta MP) → plan B (Checkout Pro) como forma
   normal de cobro.
