@@ -5,7 +5,7 @@ from flask import (Blueprint, abort, flash, redirect, render_template,
                    request, session, url_for)
 from werkzeug.utils import secure_filename
 
-from database import get_db, ahora_argentina
+from database import get_db, ahora_argentina, formato_pesos
 from auth import _cfg_db
 
 
@@ -530,9 +530,9 @@ def _enviar_correos_liquidacion(db, pago_id):
                 .replace('{fecha_servicio}',  fecha_srv)
                 .replace('{hora_inicio}',     str(servicio['hora_inicio']    if servicio else ''))
                 .replace('{hora_fin}',        str(servicio['hora_fin']       if servicio else ''))
-                .replace('{monto_servicio}',  f"{pago['monto_bruto']:,.0f}")
-                .replace('{comision}',        f"{float(pago['comision_solicitante'] or 0):,.0f}")
-                .replace('{total_pagado}',    f"{total:,.0f}")
+                .replace('{monto_servicio}',  f"{formato_pesos(pago['monto_bruto'])}")
+                .replace('{comision}',        f"{formato_pesos(float(pago['comision_solicitante'] or 0))}")
+                .replace('{total_pagado}',    f"{formato_pesos(total)}")
             )
             r1 = enviar_email(sol['email'], asunto, texto)
             print(f"[CORREO] Solicitante {sol['email']}: {'OK' if r1 is not False else 'ERROR/SMTP no configurado'}")
@@ -548,7 +548,7 @@ def _enviar_correos_liquidacion(db, pago_id):
                 'Podés ver el detalle en la app:\n{link_app}')
             texto2 = (texto2
                 .replace('{nombre}',           pre['nombre'] or '')
-                .replace('{monto_neto}',        f"{pago['monto_neto']:,.0f}")
+                .replace('{monto_neto}',        f"{formato_pesos(pago['monto_neto'])}")
                 .replace('{metodo_cobro}',      pre['metodo_cobro'] or 'Mercado Pago')
                 .replace('{fecha_liquidacion}', fecha_liq)
                 .replace('{link_app}',          _cfg_db('app_url', 'http://127.0.0.1:5000') + '/prestador/dashboard')

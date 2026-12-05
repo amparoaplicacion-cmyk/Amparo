@@ -5,7 +5,7 @@ from datetime import date, datetime
 from flask import (Blueprint, abort, flash, make_response, redirect, render_template,
                    request, session, url_for)
 
-from database import get_db, ahora_argentina
+from database import get_db, ahora_argentina, formato_pesos
 from auth import enviar_email, _cfg_db
 
 _MP_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'mp_debug.log')
@@ -868,7 +868,7 @@ def contratacion_cancelar_confirmar(sid):
                     .replace('{fecha_servicio}', str(s['fecha_servicio']))
                     .replace('{hora_inicio}', str(s['hora_inicio']))
                     .replace('{hora_fin}', str(s['hora_fin']))
-                    .replace('{monto_penalidad}', f'{penalidad_total:,.0f}')
+                    .replace('{monto_penalidad}', f'{formato_pesos(penalidad_total)}')
                     .replace('{link_app}', _cfg_db('app_url', 'http://127.0.0.1:5000') + '/solicitante/dashboard')
                 )
                 enviar_email(sol_u['email'], asunto, cuerpo)
@@ -889,7 +889,7 @@ def contratacion_cancelar_confirmar(sid):
                     f"Hola {prest_u['nombre']},\n\n"
                     f"El solicitante canceló el servicio del {s['fecha_servicio']}.\n\n"
                     f"Como ya habías aceptado la solicitud, recibís una compensación por la cancelación.\n\n"
-                    f"Compensación a recibir: ${penalidad_prest:,.0f}\n\n"
+                    f"Compensación a recibir: ${formato_pesos(penalidad_prest)}\n\n"
                     f"Este monto será acreditado en tu cuenta a la brevedad.\n\n"
                     f"Para ingresar a tu cuenta: {_cfg_db('app_url', 'http://127.0.0.1:5000')}/prestador/dashboard\n\n"
                     f"El equipo de AMPARO"
@@ -900,7 +900,7 @@ def contratacion_cancelar_confirmar(sid):
 
     flash(
         f'Se canceló el servicio. Por haber cancelado después de la aceptación del prestador, '
-        f'se cobró una penalidad de ${penalidad_total:,.0f}.',
+        f'se cobró una penalidad de ${formato_pesos(penalidad_total)}.',
         'warning'
     )
     return redirect(url_for('solicitante.contrataciones', tab='historial'))
@@ -1083,7 +1083,7 @@ def _enviar_aviso_pago_prestador(db, pago, s):
         'Podés ver el detalle en la app:\n{link_app}')
     cuerpo = (cuerpo
         .replace('{nombre}',           pr_row['nombre'])
-        .replace('{monto_neto}',       f"{pago['monto_neto']:,.0f}")
+        .replace('{monto_neto}',       f"{formato_pesos(pago['monto_neto'])}")
         .replace('{metodo_cobro}',     pr_row['metodo_cobro'] or '—')
         .replace('{fecha_liquidacion}', str(s['fecha_servicio']))
         .replace('{link_app}',         _cfg_db('app_url', 'http://127.0.0.1:5000') + '/prestador/dashboard')
@@ -1123,9 +1123,9 @@ def _enviar_recibo_solicitante(db, pago, s):
         .replace('{fecha_servicio}', str(s['fecha_servicio']))
         .replace('{hora_inicio}', str(s['hora_inicio']))
         .replace('{hora_fin}', str(s['hora_fin']))
-        .replace('{monto_servicio}', f"{pago['monto_bruto']:,.0f}")
-        .replace('{comision}', f"{(pago['comision_solicitante'] or 0):,.0f}")
-        .replace('{total_pagado}', f"{total_pag:,.0f}")
+        .replace('{monto_servicio}', f"{formato_pesos(pago['monto_bruto'])}")
+        .replace('{comision}', f"{formato_pesos((pago['comision_solicitante'] or 0))}")
+        .replace('{total_pagado}', f"{formato_pesos(total_pag)}")
     )
     return enviar_email(sol_row['email'], asunto, cuerpo)
 
@@ -1167,7 +1167,7 @@ def _procesar_pago(db, pago, s, metodo, referencia, split_aplicado=False):
     if pr_row:
         tipo_label = 'compensación por cancelación' if pago['tipo_pago'] == 'penalidad' else 'servicio'
         _notificar(db, pr_row['usuario_id'], 'pago_liquidado',
-                   f'Tu pago de $ {pago["monto_neto"]:,.0f} fue acreditado',
+                   f'Tu pago de $ {formato_pesos(pago["monto_neto"])} fue acreditado',
                    f'El pago de tu {tipo_label} fue liquidado. '
                    f'$ {pago["monto_neto"]:.2f} fueron acreditados en tu cuenta.')
     # Notificar al solicitante
@@ -1216,8 +1216,8 @@ def _procesar_pago(db, pago, s, metodo, referencia, split_aplicado=False):
             ).fetchone()
             sol_nombre = (f"{sol_row['nombre']} {sol_row['apellido']}"
                           if sol_row else f'solicitante #{pago["solicitante_id"]}')
-            monto_recibido_amparo = (((pago['comision_solicitante'] or 0) + (pago['comision_prestador'] or 0))
-                                     if split_aplicado else total_cobrado)
+            monto_recibido_amparo = round(((pago['comision_solicitante'] or 0) + (pago['comision_prestador'] or 0))
+                                          if split_aplicado else total_cobrado, 2)
             desc_cobro = (f"Cobro servicio #{pago['servicio_id']} — {sol_nombre}"
                           + (' (split MP — comisión directa)' if split_aplicado else ''))
             registrar_movimiento(
@@ -1259,7 +1259,7 @@ def _procesar_pago(db, pago, s, metodo, referencia, split_aplicado=False):
                 print(f'[DISBURSEMENT] OK pago={pago["id"]} transfer_id={detalle}')
                 if pr_row:
                     _notificar(db, pr_row['usuario_id'], 'pago_liquidado',
-                               f'Tu pago de $ {pago["monto_neto"]:,.0f} fue transferido',
+                               f'Tu pago de $ {formato_pesos(pago["monto_neto"])} fue transferido',
                                f'Transferimos $ {pago["monto_neto"]:.2f} a tu cuenta. '
                                f'Referencia de transferencia: {detalle}.')
             else:
@@ -1348,6 +1348,12 @@ def _liquidar_pago_checkout(db, pago, mp_pid, data, split):
     s = _servicio_con_prestador(db, pago['servicio_id'])
     if not s:
         return
+    # Es split si MP descontó una application_fee (comisión de Amparo). No
+    # alcanza con ver qué token pudo consultar el pago: si el que paga es la
+    # misma cuenta de Amparo (prueba del 04/12/2026, pago 27), el token de
+    # Amparo también lo ve y se tomaba como cobro normal.
+    if any((f or {}).get('type') == 'application_fee' for f in (data.get('fee_details') or [])):
+        split = True
     if split:
         net = (data.get('transaction_details') or {}).get('net_received_amount')
         print(f'[COBRO_SPLIT_CP] pago={pago["id"]} mp={mp_pid} net_received_amount={net} '
