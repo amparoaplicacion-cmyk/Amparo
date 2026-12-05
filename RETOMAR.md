@@ -1,4 +1,30 @@
-# Para retomar el proyecto AMPARO (actualizado el 27/11/2026)
+# Para retomar el proyecto AMPARO (actualizado el 04/12/2026)
+
+## ** 04/12/2026: PRUEBA EN LO DE JULIA — VINCULACIÓN OK Y COBRO CON SPLIT OK **
+- La vinculación OAuth de Julia FUNCIONÓ (un solo intento, desde SU celular). La causa
+  del bloqueo de noviembre era la Redirect URL del panel de MP.
+- PLAN A (tarjeta guardada + cobro automático) NO SIRVE con split: servicio #28, pago #26,
+  19:11 → MP 400 "Customer not found" (code 2002). La tarjeta (customer 3376661530-...)
+  está guardada en la cuenta de AMPARO y el pago se crea con el token de Julia. No es
+  culpa de la tarjeta (el cambio crédito/débito/crédito no influyó).
+- Se activó PLAN B (Admin → Configuración → Pagos → Checkout Pro) y QUEDÓ ACTIVO en
+  producción. Se repitió el servicio completo: pago APROBADO con reparto. Circuito cerrado.
+- PROBLEMA: en la pantalla de MP el dueño quedó logueado en SU cuenta MP y se pagó con
+  dinero en cuenta, no con la Visa. Arreglo: en crear_preferencia_split
+  (routes/financiero.py) agregar payment_methods.excluded_payment_types para dejar solo
+  tarjetas (falta definir: ¿solo crédito o crédito + débito?). No está claro si MP deja
+  excluir account_money en Checkout Pro: probar con un pago real chico.
+- Arreglo de fondo a evaluar: volver a cobro automático sin pantalla de MP guardando
+  cliente/tarjeta en la cuenta de CADA prestador (preguntado a MP en el ticket).
+- La app NO muestra al solicitante ningún botón para pagar un servicio cuyo cobro
+  automático falló (solo existe para penalidades). Hubo que usar el link directo
+  /solicitante/contrataciones/<sid>/pagar. Agregar el botón.
+- Limpiar: servicio #28 / pago #26 quedaron PENDIENTE (prueba fallida).
+- Seguridad: el server.log imprime al arrancar "admin@amparo.com / Admin123!" (init_db).
+  Sacar ese print y confirmar que el admin real no usa esa contraseña.
+- Ticket MP WCS-58435: se respondió informando el éxito + consulta sobre tarjeta
+  guardada en split. Primero se respondió el mail; después el dueño confirmó que quedó
+  hecho en el ticket (04/12). Esperar respuesta a la consulta.
 
 ## Estado
 - El código del modelo Marketplace (OAuth + application_fee) ya está hecho y en main.
@@ -39,6 +65,25 @@
   configuraciones del panel ni repetir vinculaciones en serie (UN intento).
 - Seguir el ticket desde el botón "Revisar solicitud" del mail (las respuestas no
   siempre llegan por mail). Si para el 24/11 no hay novedades, mandar un seguimiento.
+
+## Resultado de la prueba del 04/12/2026 (VINCULACIÓN OK — se destrabó MP)
+- Julia vinculó su MP desde su celular: FUNCIONÓ (la causa era la Redirect URL).
+- Pago 26 (servicio 28, plan A, tarjeta guardada): MP rechazó con 400 "Customer not
+  found" (code 2002). CONFIRMADO: una tarjeta guardada en la cuenta de Amparo NO se
+  puede cobrar con el token del prestador. Quedó PENDIENTE.
+- Pago 27 (servicio 29, plan B / Checkout Pro con split): APROBADO. Datos de MP:
+  total 3,07; application_fee (Amparo) 0,59; comisión MP 0,13; neto Julia 2,35.
+  El reparto funcionó. Pagó la cuenta MP del dueño (jorgeagueroar = cuenta de Amparo),
+  porque era la sesión abierta en su celular. money_release_date = 22/12 (a revisar:
+  Julia pudo disponer del dinero en el momento).
+- Bugs nuestros, ARREGLADOS 05/12 (commit 51126d3, falta subir a PythonAnywhere): el
+  pago 27 se registró como no-split (REQUIERE_VINCULACION_MP y contabilidad con el
+  total) porque el token de Amparo también veía el pago; ahora se detecta split por
+  fee_details. Los mails redondeaban a pesos enteros (comisión 0,40 → "$ 0"); ahora
+  muestran centavos.
+- PENDIENTE DECISIÓN DEL DUEÑO: (a) guardar la tarjeta del solicitante en la cuenta
+  de cada prestador (la 1ª vez con cada prestador carga la tarjeta completa; después
+  solo CVV; cobro automático) o (b) plan B como forma normal (paga en pantalla de MP).
 
 ## Resultado de la prueba del 11/11/2026 (casa de Julia Balestre, prestadora)
 - Todo se hizo desde el celular del dueño (único que tiene la app): app solicitante y
