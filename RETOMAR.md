@@ -66,6 +66,12 @@
 - Seguir el ticket desde el botón "Revisar solicitud" del mail (las respuestas no
   siempre llegan por mail). Si para el 24/11 no hay novedades, mandar un seguimiento.
 
+## PRUEBA DEL 08/12/2026: PAGO CON OTRA CUENTA MP (amigo del dueño) → OK
+- Cobros y pagos perfectos según el dueño.
+- PROBLEMA: no llegaron los correos del alta ni del cobro. Revisar el 09/12: a qué
+  direcciones tenían que llegar (spam incluido) y el log del servidor:
+  grep -h -E "\[CORREO\]|\[EMAIL\]|SMTP|Email '" /var/log/amparoaplicacion.pythonanywhere.com.server.log | tail -40
+
 ## PRUEBA DEL 05/12/2026: CIRCUITO COMPLETO OK (plan B, tarjeta de crédito)
 - Servicio nuevo, todo desde el celular del dueño (Julia NO hizo falta: su vinculación
   quedó guardada). Plan B activo. Pago 28: VISA crédito ICBC 9667, total $22,80.
