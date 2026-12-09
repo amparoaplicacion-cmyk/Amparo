@@ -10,7 +10,7 @@ from email.mime.text import MIMEText
 from flask import (Blueprint, flash, redirect, render_template,
                    request, send_file, session, url_for)
 
-from database import get_db
+from database import get_db, formato_pesos
 from auth import _cfg_db
 
 financiero_bp = Blueprint('financiero', __name__, url_prefix='/admin/financiero')
@@ -341,6 +341,8 @@ def generar_cierre_diario(fecha):
         print('[AMPARO] openpyxl no instalado — cierre diario no generado.')
         return None
 
+    FORMATO_IMPORTE = '#,##0.00'
+
     db = get_db()
 
     movimientos = db.execute(
@@ -370,7 +372,7 @@ def generar_cierre_diario(fecha):
 
     # Fila 3: saldo inicial
     ws.merge_cells('A3:F3')
-    ws['A3'] = f'Saldo al inicio del día: $ {saldo_anterior:,.0f}'
+    ws['A3'] = f'Saldo al inicio del día: $ {formato_pesos(saldo_anterior)}'
     ws['A3'].font      = Font(bold=True, size=11)
     ws['A3'].alignment = Alignment(horizontal='left')
 
@@ -409,16 +411,20 @@ def generar_cierre_diario(fecha):
         for col, dato in enumerate(datos, 1):
             cell = ws.cell(row=fila, column=col, value=dato)
             cell.fill = PatternFill(fill_type='solid', fgColor=color)
+            if col >= 4:
+                cell.number_format = FORMATO_IMPORTE
         total_entradas += entrada
         total_salidas  += salida
 
     # Fila de totales
     fila_tot = len(movimientos) + 6
     ws.cell(row=fila_tot, column=1, value='TOTALES DEL DÍA').font = Font(bold=True)
-    ws.cell(row=fila_tot, column=4, value=total_entradas).font    = Font(bold=True)
-    ws.cell(row=fila_tot, column=5, value=total_salidas).font     = Font(bold=True)
+    for col, valor in ((4, total_entradas), (5, total_salidas)):
+        c = ws.cell(row=fila_tot, column=col, value=round(valor, 2))
+        c.font = Font(bold=True)
+        c.number_format = FORMATO_IMPORTE
     cell_sf = ws.cell(row=fila_tot, column=6,
-                      value=f'{saldo_final:,.0f} — Saldo Final')
+                      value=f'{formato_pesos(saldo_final)} — Saldo Final')
     cell_sf.font = Font(bold=True, color='1A5276', size=12)
     cell_sf.fill = PatternFill(fill_type='solid', fgColor='D6EAF8')
 
@@ -444,9 +450,9 @@ def generar_cierre_diario(fecha):
         asunto = f'AMPARO — Movimientos del {fecha}'
         cuerpo = (
             f'Resumen de movimientos financieros del {fecha}.\n\n'
-            f'Total entradas:  $ {total_entradas:,.2f}\n'
-            f'Total salidas:   $ {total_salidas:,.2f}\n'
-            f'Saldo al cierre: $ {saldo_cierre:,.2f}\n\n'
+            f'Total entradas:  $ {formato_pesos(total_entradas)}\n'
+            f'Total salidas:   $ {formato_pesos(total_salidas)}\n'
+            f'Saldo al cierre: $ {formato_pesos(saldo_cierre)}\n\n'
             'Se adjunta el detalle completo en Excel.\n\n'
             'El equipo de AMPARO'
         )
