@@ -78,9 +78,18 @@
   (la contraseña temporal solo se ve en pantalla). Decidir si se agrega.
 - OJO: al arrancar, el servidor escribe en el log el usuario y la contraseña del admin por defecto.
   Cambiar esa contraseña y sacarla del log antes de lanzar.
-- Siguen: bloqueo de login, perfil y documentos del prestador, cartel de vincular MP, Mi cuenta del
-  solicitante, búsqueda, admin (config/reportes/movimientos/cierres), contacto,
-  reclamos y notificaciones.
+- Tarde del 09/12: dos altas más de prestador (una aprobada, otra rechazada por documentación)
+  → todos los correos llegaron bien. Se rechazó y se recargó el certificado de antecedentes:
+  circuito OK.
+- Corregido: el correo de rechazo de perfil mostraba "{link_app}" tal cual. Ahora se reemplaza,
+  y enviar_email reemplaza cualquier {link_app} que haya quedado (commit b854f38).
+- Aclarado: el certificado de ANTECEDENTES no se sube desde la app, a propósito. Reincidencia lo manda
+  a amparo.aplicacion@gmail.com y el admin lo carga. El botón "Subir certificado" del perfil
+  es de CERTIFICACIONES (cursos/títulos) y confunde. PROPUESTO, sin respuesta todavía: aviso claro
+  bajo Antecedentes y cambiar el nombre del botón a "Subir certificación (cursos, títulos)".
+- MAÑANA 10/12: probar cancelación SIN penalidad y CON penalidad (y sus correos).
+  Después: bloqueo de login, Mi cuenta del solicitante, búsqueda, admin (config/reportes/
+  movimientos/cierres), contacto, reclamos y notificaciones.
 
 ## PRUEBA DEL 08/12/2026: PAGO CON OTRA CUENTA MP (amigo del dueño) → OK
 - Cobros y pagos perfectos según el dueño.
