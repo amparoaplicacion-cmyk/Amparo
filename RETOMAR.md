@@ -68,7 +68,10 @@
 
 ## PRUEBA DEL 08/12/2026: PAGO CON OTRA CUENTA MP (amigo del dueño) → OK
 - Cobros y pagos perfectos según el dueño.
-- PROBLEMA: no llegaron los correos del alta ni del cobro. Revisar el 09/12: a qué
+- RESUELTO 09/12: los correos SÍ llegaron, estaban en SPAM. A tener en cuenta antes de
+  lanzar: los usuarios reales pueden no verlos (avisarles que revisen spam, o mejorar la
+  entrega de mails más adelante).
+- (Original) no llegaron los correos del alta ni del cobro. Revisar el 09/12: a qué
   direcciones tenían que llegar (spam incluido) y el log del servidor:
   grep -h -E "\[CORREO\]|\[EMAIL\]|SMTP|Email '" /var/log/amparoaplicacion.pythonanywhere.com.server.log | tail -40
 
