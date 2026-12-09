@@ -1281,8 +1281,11 @@ def prestador_rechazar(pid):
         asunto = _cfg_db('mail_perfil_rechazado_asunto', 'Actualización sobre tu perfil — AMPARO Red')
         cuerpo = _cfg_db('mail_perfil_rechazado_cuerpo',
             'Hola {nombre},\n\nTu perfil fue rechazado.\n\nMotivo: {motivo_rechazo}\n\n'
-            'Podés corregir la información y volver a enviar tu solicitud.')
-        cuerpo = cuerpo.replace('{nombre}', u['nombre']).replace('{motivo_rechazo}', motivo)
+            'Podés corregir la información y volver a enviar tu solicitud.\n\n{link_app}')
+        link_app = _cfg_db('app_url', 'http://127.0.0.1:5000') + '/prestador/login'
+        cuerpo = (cuerpo.replace('{nombre}', u['nombre'])
+                        .replace('{motivo_rechazo}', motivo)
+                        .replace('{link_app}', link_app))
         enviar_email(u['email'], asunto, cuerpo)
     flash('Perfil rechazado.', 'success')
     return redirect(url_for('admin.prestador_detalle', pid=pid))
@@ -3223,7 +3226,7 @@ MAIL_CLAVES = [
     ('contrasena_temp',           'Contraseña temporal (reseteo)',        '{nombre} {contrasena_temporal}'),
     ('vencimiento',               'Vencimiento próximo (10 días antes)',  '{nombre} {dias_restantes} {fecha_vencimiento}'),
     ('perfil_aprobado',           'Perfil aprobado (al prestador)',       '{nombre} {link_app}'),
-    ('perfil_rechazado',          'Perfil rechazado (al prestador)',      '{nombre} {motivo_rechazo}'),
+    ('perfil_rechazado',          'Perfil rechazado (al prestador)',      '{nombre} {motivo_rechazo} {link_app}'),
     ('registro_prestador',        'Registro recibido (prestador)',        '{nombre} {link_app}'),
     ('recibo_pago',               'Recibo de pago (solicitante)',         '{nombre} {prestador_nombre} {fecha_servicio} {hora_inicio} {hora_fin} {monto_servicio} {comision} {total_pagado}'),
     ('pago_liquidado',            'Pago liquidado (prestador)',           '{nombre} {monto_neto} {metodo_cobro} {fecha_liquidacion}'),

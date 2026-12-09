@@ -137,6 +137,12 @@ def enviar_email(destinatario, asunto, texto_cuerpo,
     empresa_web   = _cfg_db('empresa_web', '')
     print(f"[EMAIL] Logo b64 len={len(logo_b64)} | empresa_email='{empresa_email}' | para={destinatario}")
 
+    # Red de seguridad: si una plantilla trae {link_app} (o {empresa_email})
+    # y quien manda el correo no lo reemplazó, poner el enlace de ingreso.
+    texto_cuerpo = (texto_cuerpo
+                    .replace('{link_app}', app_url + '/login')
+                    .replace('{empresa_email}', empresa_email))
+
     cuerpo_html = texto_cuerpo.replace('\n', '<br>')
 
     contacto_partes = []
