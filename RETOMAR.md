@@ -66,6 +66,22 @@
 - Seguir el ticket desde el botón "Revisar solicitud" del mail (las respuestas no
   siempre llegan por mail). Si para el 24/11 no hay novedades, mandar un seguimiento.
 
+## PRUEBA COMPLETA DEL 09/12/2026 (en curso)
+- Corregido: el Excel del cierre diario y su correo ahora muestran centavos (commit 61d212c).
+- 1. Alta de solicitante desde la app (Oscar Agüero, colosorodas5@gmail.com) → OK, llegó
+  la bienvenida.
+- 2. Alta de prestador desde la app + aprobación → los correos SALEN bien (log OK), pero
+  se usó jorgeagueroar@gmail.com, que NO recibe nada: tiene el almacenamiento de Google
+  lleno. No es problema de la app. Hay que borrar ese prestador y repetir el alta con
+  otro correo, y verificar los correos de "Recibimos tu registro" y "Tu perfil fue aprobado".
+- OJO: el alta desde el PANEL de admin (solicitante o prestador) NO manda ningún correo
+  (la contraseña temporal solo se ve en pantalla). Decidir si se agrega.
+- OJO: al arrancar, el servidor escribe en el log el usuario y la contraseña del admin por defecto.
+  Cambiar esa contraseña y sacarla del log antes de lanzar.
+- Siguen: bloqueo de login, perfil y documentos del prestador, cartel de vincular MP, Mi cuenta del
+  solicitante, búsqueda, admin (config/reportes/movimientos/cierres), contacto,
+  reclamos y notificaciones.
+
 ## PRUEBA DEL 08/12/2026: PAGO CON OTRA CUENTA MP (amigo del dueño) → OK
 - Cobros y pagos perfectos según el dueño.
 - RESUELTO 09/12: los correos SÍ llegaron, estaban en SPAM. A tener en cuenta antes de
