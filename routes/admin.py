@@ -539,7 +539,8 @@ def usuario_resetear_password(uid):
     if u:
         _base_url = _cfg_db('app_url', 'http://127.0.0.1:5000')
         _tipo_u   = u['tipo_usuario'] or ''
-        _link_app = _base_url + '/login'
+        _link_app = _base_url + {'prestador': '/prestador/login',
+                                 'solicitante': '/solicitante/login'}.get(_tipo_u, '/login')
         asunto = _cfg_db('mail_contrasena_temp_asunto', 'Tu contraseña temporal — AMPARO')
         cuerpo = _cfg_db('mail_contrasena_temp_cuerpo',
             'Hola {nombre},\n\nTu contraseña fue reseteada por el administrador.\n\n'
