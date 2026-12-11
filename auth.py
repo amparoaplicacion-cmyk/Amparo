@@ -305,15 +305,23 @@ def enviar_email_desbloqueo(email, nombre, token):
     base_url = _cfg_db('app_url', os.environ.get('BASE_URL', 'http://127.0.0.1:5000'))
     link     = f"{base_url}/desbloquear/{token}"
 
-    asunto = _cfg_db('mail_desbloqueo_asunto', 'AMPARO — Desbloqueo de cuenta')
-    cuerpo = _cfg_db('mail_desbloqueo_cuerpo', (
+    texto_por_defecto = (
         'Hola {nombre},\n\n'
         'Tu cuenta fue bloqueada por múltiples intentos de inicio de sesión fallidos.\n\n'
         'Para desbloquearla hacé clic en el siguiente enlace '
         '(válido por {horas} horas):\n'
         '{link_desbloqueo}\n\n'
         'Si no reconocés esta actividad, ignorá este mensaje.'
-    ))
+    )
+    asunto = _cfg_db('mail_desbloqueo_asunto', 'AMPARO — Desbloqueo de cuenta')
+    cuerpo = _cfg_db('mail_desbloqueo_cuerpo', texto_por_defecto)
+    # Este correo se manda AL BLOQUEAR la cuenta y su único sentido es el enlace
+    # para desbloquearla. El texto guardado en la base (restaurar_correos.py)
+    # decía "Tu cuenta fue desbloqueada" y no traía {link_desbloqueo}: el
+    # usuario quedaba sin forma de desbloquearse (prueba del 11/12/2026).
+    if '{link_desbloqueo}' not in cuerpo:
+        cuerpo = texto_por_defecto
+        asunto = 'AMPARO — Tu cuenta fue bloqueada: desbloqueala acá'
 
     cuerpo = (cuerpo
         .replace('{nombre}', nombre)

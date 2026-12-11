@@ -29,14 +29,15 @@ AMPARO te da la bienvenida y te desea los mejores éxitos en esta nueva etapa.
 
 El equipo de AMPARO"""),
 
-    ('mail_desbloqueo_asunto', 'Tu cuenta de AMPARO fue desbloqueada'),
+    ('mail_desbloqueo_asunto', 'AMPARO — Tu cuenta fue bloqueada: desbloqueala acá'),
     ('mail_desbloqueo_cuerpo', """Hola {nombre},
 
-Tu cuenta fue desbloqueada exitosamente. Ya podés ingresar a AMPARO con tu email y contraseña habitual.
+Tu cuenta de AMPARO fue bloqueada por 3 intentos fallidos de ingreso.
 
-Recordá que tu cuenta se bloquea automáticamente después de 3 intentos fallidos de ingreso. Si no recordás tu contraseña podés solicitar una nueva desde la pantalla de login.
+Para desbloquearla hacé click en este enlace (válido por {horas} horas):
+{link_desbloqueo}
 
-Para ingresar hacé click aquí: {link_app}
+Si no fuiste vos quien intentó ingresar, ignorá este mensaje y tu cuenta seguirá bloqueada.
 
 El equipo de AMPARO"""),
 
