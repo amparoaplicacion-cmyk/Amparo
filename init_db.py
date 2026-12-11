@@ -287,6 +287,13 @@ CLAVES_PUBLICADAS = ['Admin123!', 'Nahuel33#']
 
 
 def anular_claves_publicadas(db):
+    # Se hace UNA sola vez. Si corría en cada arranque, y el dueño volvía a
+    # elegir la misma contraseña con "Olvidé mi contraseña", en el siguiente
+    # Reload se la anulaba otra vez (pasó el 11/12/2026).
+    if db.execute("SELECT 1 FROM configuracion WHERE clave='claves_publicadas_anuladas'").fetchone():
+        return
+    db.execute("INSERT OR IGNORE INTO configuracion (clave, valor, descripcion) "
+               "VALUES ('claves_publicadas_anuladas', '1', 'Anulación única de contraseñas publicadas')")
     from werkzeug.security import check_password_hash
     import secrets
     admins = db.execute(

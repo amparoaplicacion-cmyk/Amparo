@@ -34,11 +34,18 @@ def _clave_secreta():
             guardada = f.read().strip()
         if guardada:
             return guardada
-    import secrets
-    nueva = secrets.token_hex(32)
-    with open(ruta, 'w') as f:
-        f.write(nueva)
-    return nueva
+    # Creación atómica: si dos procesos del servidor arrancan a la vez, solo
+    # uno escribe la clave y el otro la lee. Si cada uno usara una distinta,
+    # las sesiones se cortarían al azar.
+    import secrets, time
+    try:
+        fd = os.open(ruta, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, 'w') as f:
+            f.write(secrets.token_hex(32))
+    except FileExistsError:
+        time.sleep(0.5)
+    with open(ruta) as f:
+        return f.read().strip()
 
 
 app.secret_key = _clave_secreta()
