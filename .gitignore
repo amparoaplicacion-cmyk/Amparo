@@ -6,3 +6,16 @@ __pycache__/
 secrets.env
 .venv/
 .secret_key
+# Archivos que suben los usuarios: viven solo en el servidor
+static/uploads/
+static/docs/dni/
+static/docs/antecedentes/
+static/docs/prestadores/
+static/img/prestadores/
+# Notas y herramientas locales (no van al servidor)
+backup_correos.txt
+respuesta_ticket_*.txt
+pedido_windsurf_seed_datos.txt
+*.lnk
+limpiar_base.py
+.mcp.json
