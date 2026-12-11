@@ -47,6 +47,16 @@
       {% endif %}
     {% endwith %}
 
+    {% if penalidad_pendiente and request.endpoint != 'solicitante.contratacion_pagar' %}
+    <a href="{{ url_for('solicitante.contratacion_pagar', sid=penalidad_pendiente.servicio_id) }}"
+       style="display:block;background:#fff3e0;border:2px solid #e67e22;border-radius:12px;
+              padding:.8rem 1rem;margin:0 0 1rem;color:#7d3c00;text-decoration:none;font-size:.9rem;">
+      ⚠️ Tenés una penalidad por cancelación sin pagar
+      (<strong>$ {{ '{:,.2f}'.format(penalidad_pendiente.monto_bruto).replace(',', 'X').replace('.', ',').replace('X', '.') }}</strong>).
+      Hasta pagarla no podés pedir servicios nuevos. <strong>Pagar ahora →</strong>
+    </a>
+    {% endif %}
+
     {% block content %}{% endblock %}
   </main>
 

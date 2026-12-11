@@ -85,7 +85,23 @@ def _ctx():
         'nombre':      session.get('nombre', ''),
         'apellido':    session.get('apellido', ''),
         'notif_count': notif_count,
+        'penalidad_pendiente': _penalidad_pendiente(db, _get_solicitante_id(db)),
     }
+
+
+def _penalidad_pendiente(db, fid):
+    """Penalidad por cancelación que el solicitante todavía no pagó (o None).
+    Mientras exista, no puede pedir servicios nuevos."""
+    if not fid:
+        return None
+    return db.execute(
+        """SELECT p.id, p.servicio_id, p.monto_bruto FROM pagos p
+           JOIN servicios s ON s.id = p.servicio_id
+           WHERE p.solicitante_id=? AND p.tipo_pago='penalidad'
+             AND p.estado='PENDIENTE' AND s.estado='CANCELADO'
+           ORDER BY p.id LIMIT 1""",
+        (fid,)
+    ).fetchone()
 
 
 def _get_solicitante_id(db):
@@ -433,6 +449,12 @@ def solicitud_nueva(prestador_id):
     ).fetchone()
     if not prestador:
         abort(404)
+
+    pen = _penalidad_pendiente(db, fid)
+    if pen:
+        flash(f'Tenés una penalidad por cancelación sin pagar ($ {formato_pesos(pen["monto_bruto"])}). '
+              f'Pagala para poder pedir un servicio nuevo.', 'warning')
+        return redirect(url_for('solicitante.contratacion_pagar', sid=pen['servicio_id']))
 
     categorias = db.execute('SELECT id, nombre FROM categorias WHERE activa=1 ORDER BY nombre').fetchall()
 
@@ -824,86 +846,37 @@ def contratacion_cancelar_confirmar(sid):
         flash('Ocurrió un error al cancelar el servicio. Intentá de nuevo o contactá a AMPARO.', 'error')
         return redirect(url_for('solicitante.contratacion_detalle', sid=sid))
 
-    # ── Paso 3: procesar el cobro de penalidad (si falla, la cancelación ya está guardada) ──
-    cobro_ok = False
+    # ── Paso 3: avisar al prestador y mandar al solicitante a PAGAR la penalidad ──
+    # Antes (hasta el 11/12/2026) acá se llamaba a _procesar_pago directamente:
+    # la penalidad quedaba "cobrada" en el sistema sin pedirle nunca la plata a
+    # Mercado Pago. Ahora se cobra igual que un servicio (Checkout Pro con split:
+    # Amparo recibe su parte y el resto va a la cuenta MP del prestador). El
+    # pago queda PENDIENTE hasta que MP lo confirme (pago_mp_ok / webhook), y
+    # los correos salen recién ahí (_enviar_correos_liquidacion).
     try:
-        pago = db.execute("SELECT * FROM pagos WHERE id=?", (pago_id,)).fetchone()
-        _procesar_pago(db, pago, s, metodo='automatico', referencia='AUTO-PENALIDAD')
+        pr_uid = db.execute('SELECT usuario_id FROM prestadores WHERE id=?',
+                            (s['prestador_id'],)).fetchone()
+        if pr_uid:
+            _notificar(db, pr_uid['usuario_id'], 'servicio_cancelado',
+                       'Servicio cancelado por el solicitante',
+                       f'El solicitante canceló el servicio del {s["fecha_servicio"]} después de '
+                       f'que lo aceptaste. Te corresponde una compensación de '
+                       f'$ {formato_pesos(penalidad_prest)} cuando se acredite el pago de la penalidad.')
         db.commit()
-        cobro_ok = True
-        print(f"[PENALIDAD] Cobro procesado OK — pago_id={pago_id}")
     except Exception as e:
-        import traceback
-        print(f"[PENALIDAD] *** ERROR procesando cobro pago_id={pago_id}: {e}")
-        traceback.print_exc()
-        # La cancelación ya está guardada. El pago queda en PENDIENTE para revisión del admin.
-        try:
-            db.rollback()
-        except Exception:
-            pass
+        print(f"[PENALIDAD] Error notificando al prestador: {e}")
 
-    # ── Pasos 4 y 5: emails — SOLO si el cobro fue exitoso ────────────────────
-    if cobro_ok:
-        try:
-            sol_u = db.execute(
-                'SELECT u.nombre, u.email FROM solicitantes sol JOIN usuarios u ON u.id=sol.usuario_id WHERE sol.id=?',
-                (fid,)
-            ).fetchone()
-            if sol_u:
-                pr_row = db.execute(
-                    'SELECT u.nombre, u.apellido FROM prestadores pr JOIN usuarios u ON u.id=pr.usuario_id WHERE pr.id=?',
-                    (s['prestador_id'],)
-                ).fetchone()
-                pr_nombre = f"{pr_row['nombre']} {pr_row['apellido']}" if pr_row else ''
-                asunto = _cfg_db('mail_cancelacion_con_penalidad_asunto', 'Servicio cancelado con penalidad — AMPARO')
-                cuerpo = _cfg_db('mail_cancelacion_con_penalidad_cuerpo',
-                    'Hola {nombre},\n\nTu servicio fue cancelado con penalidad.\n\n'
-                    'Prestador: {prestador_nombre}\n'
-                    'Fecha: {fecha_servicio}\n'
-                    'Horario: {hora_inicio} a {hora_fin}\n'
-                    'Penalidad aplicada: ${monto_penalidad}\n\n{link_app}')
-                cuerpo = (cuerpo
-                    .replace('{nombre}', sol_u['nombre'])
-                    .replace('{prestador_nombre}', pr_nombre)
-                    .replace('{fecha_servicio}', str(s['fecha_servicio']))
-                    .replace('{hora_inicio}', str(s['hora_inicio']))
-                    .replace('{hora_fin}', str(s['hora_fin']))
-                    .replace('{monto_penalidad}', f'{formato_pesos(penalidad_total)}')
-                    .replace('{link_app}', _cfg_db('app_url', 'http://127.0.0.1:5000') + '/solicitante/dashboard')
-                )
-                enviar_email(sol_u['email'], asunto, cuerpo)
-        except Exception as email_err:
-            print(f"[CORREO] Error enviando email cancelación penalidad: {email_err}")
-
-        try:
-            prest_u = db.execute(
-                '''SELECT u.email, u.nombre
-                   FROM prestadores pr
-                   JOIN usuarios u ON pr.usuario_id = u.id
-                   WHERE pr.id = ?''',
-                (s['prestador_id'],)
-            ).fetchone()
-            if prest_u:
-                asunto_prest = 'Compensación por cancelación — AMPARO'
-                cuerpo_prest = (
-                    f"Hola {prest_u['nombre']},\n\n"
-                    f"El solicitante canceló el servicio del {s['fecha_servicio']}.\n\n"
-                    f"Como ya habías aceptado la solicitud, recibís una compensación por la cancelación.\n\n"
-                    f"Compensación a recibir: ${formato_pesos(penalidad_prest)}\n\n"
-                    f"Este monto será acreditado en tu cuenta a la brevedad.\n\n"
-                    f"Para ingresar a tu cuenta: {_cfg_db('app_url', 'http://127.0.0.1:5000')}/prestador/dashboard\n\n"
-                    f"El equipo de AMPARO"
-                )
-                enviar_email(prest_u['email'], asunto_prest, cuerpo_prest)
-        except Exception as email_err:
-            print(f"[CORREO] Error enviando email compensación prestador: {email_err}")
+    pago = db.execute("SELECT * FROM pagos WHERE id=?", (pago_id,)).fetchone()
+    tk_pr = _token_prestador_de_pago(db, pago)
+    if tk_pr and _modo_cobro() == 'checkout_pro':
+        return _redirigir_a_pago_split(db, pago, tk_pr)
 
     flash(
-        f'Se canceló el servicio. Por haber cancelado después de la aceptación del prestador, '
-        f'se cobró una penalidad de ${formato_pesos(penalidad_total)}.',
+        f'Se canceló el servicio. Como el prestador ya lo había aceptado, corresponde una '
+        f'penalidad de $ {formato_pesos(penalidad_total)}. Pagala acá para terminar.',
         'warning'
     )
-    return redirect(url_for('solicitante.contrataciones', tab='historial'))
+    return redirect(url_for('solicitante.contratacion_pagar', sid=sid))
 
 
 @solicitante_bp.route('/contrataciones/<int:sid>/pagar')
@@ -1201,10 +1174,14 @@ def _procesar_pago(db, pago, s, metodo, referencia, split_aplicado=False):
         # (Bug del 11/11: pago 25 cobró $14,38 y se registró $15,26.)
         total_cobrado = (pago['monto_bruto'] or 0) + (pago['comision_solicitante'] or 0)
         if pago['tipo_pago'] == 'penalidad':
+            # Con split solo entra a Amparo su parte de la penalidad
+            # (comision_monto); el resto va directo a la cuenta del prestador.
+            from routes.financiero import comision_amparo
             registrar_movimiento(
                 db, 'PENALIDAD',
-                f"Penalidad cancelación — servicio #{pago['servicio_id']}",
-                monto_entrada=total_cobrado,
+                f"Penalidad cancelación — servicio #{pago['servicio_id']}"
+                + (' (split MP — parte de AMPARO)' if split_aplicado else ''),
+                monto_entrada=(comision_amparo(pago) if split_aplicado else total_cobrado),
                 referencia=referencia,
                 pago_id=pago['id']
             )
@@ -1414,6 +1391,13 @@ def pago_mp_ok():
                 flash('Tu pago todavía no figura como aprobado. Te avisaremos cuando se confirme.', 'info')
                 dest = url_for('solicitante.contratacion_detalle', sid=sid) if sid else url_for('solicitante.pagos')
                 return redirect(dest)
+    es_penalidad = False
+    if pago_id:
+        _p = db.execute('SELECT tipo_pago FROM pagos WHERE id=?', (pago_id,)).fetchone()
+        es_penalidad = bool(_p and _p['tipo_pago'] == 'penalidad')
+    if es_penalidad:
+        flash('✅ Pagaste la penalidad por cancelación. Ya podés volver a pedir servicios.', 'success')
+        return redirect(url_for('solicitante.contrataciones', tab='historial'))
     flash('✅ ¡Pago realizado correctamente! Gracias.', 'success')
     dest = url_for('solicitante.contratacion_detalle', sid=sid, calificar=1) if sid else url_for('solicitante.pagos')
     return redirect(dest)

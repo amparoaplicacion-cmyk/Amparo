@@ -490,6 +490,45 @@ def servicio_rechazar(sid):
     return redirect(url_for('prestador.servicios', tab='pendientes'))
 
 
+def _enviar_correos_penalidad(enviar_email, _cfg_db, pago, servicio, sol, pre, fecha_srv):
+    """Correos de una penalidad por cancelación YA COBRADA por Mercado Pago.
+    (Antes se usaba el recibo de servicio: decía "Subtotal del servicio" y
+    "Comisión AMPARO $0" — prueba del 11/12/2026.)"""
+    app_url = _cfg_db('app_url', 'http://127.0.0.1:5000')
+    if sol:
+        asunto = _cfg_db('mail_cancelacion_con_penalidad_asunto',
+                         'Servicio cancelado con penalidad — AMPARO')
+        texto = _cfg_db('mail_cancelacion_con_penalidad_cuerpo',
+            'Hola {nombre},\n\nTu servicio fue cancelado con penalidad.\n\n'
+            'Prestador: {prestador_nombre}\n'
+            'Fecha: {fecha_servicio}\n'
+            'Horario: {hora_inicio} a {hora_fin}\n'
+            'Penalidad cobrada: $ {monto_penalidad}\n\n{link_app}')
+        texto = (texto
+            .replace('{nombre}',           sol['nombre'] or '')
+            .replace('{prestador_nombre}', (pre['nombre'] if pre else '') or '')
+            .replace('{fecha_servicio}',   fecha_srv)
+            .replace('{hora_inicio}',      str(servicio['hora_inicio'] if servicio else ''))
+            .replace('{hora_fin}',         str(servicio['hora_fin'] if servicio else ''))
+            .replace('{monto_penalidad}',  formato_pesos(pago['monto_bruto']))
+            .replace('{link_app}',         app_url + '/solicitante/dashboard')
+        )
+        r1 = enviar_email(sol['email'], asunto, texto)
+        print(f"[CORREO] Penalidad solicitante {sol['email']}: {'OK' if r1 is not False else 'ERROR'}")
+    if pre:
+        texto2 = (
+            f"Hola {pre['nombre']},\n\n"
+            f"El solicitante canceló el servicio del {fecha_srv} después de que lo aceptaste, "
+            f"y ya pagó la penalidad por cancelación.\n\n"
+            f"Tu compensación: $ {formato_pesos(pago['monto_neto'])}\n"
+            f"Se acredita en tu cuenta de Mercado Pago, según los plazos de Mercado Pago.\n\n"
+            f"Para ingresar a tu cuenta: {app_url}/prestador/dashboard\n\n"
+            f"El equipo de AMPARO"
+        )
+        r2 = enviar_email(pre['email'], 'Compensación por cancelación — AMPARO', texto2)
+        print(f"[CORREO] Penalidad prestador {pre['email']}: {'OK' if r2 is not False else 'ERROR'}")
+
+
 def _enviar_correos_liquidacion(db, pago_id):
     """Envía correos al solicitante (recibo) y al prestador (aviso de pago) tras procesar el cobro."""
     try:
@@ -509,6 +548,10 @@ def _enviar_correos_liquidacion(db, pago_id):
         ).fetchone()
 
         fecha_srv = str(servicio['fecha_servicio'] if servicio else '')
+
+        if (pago['tipo_pago'] or 'servicio') == 'penalidad':
+            _enviar_correos_penalidad(enviar_email, _cfg_db, pago, servicio, sol, pre, fecha_srv)
+            return
 
         if sol:
             # El solicitante paga monto_bruto + comision_solicitante; comision_monto

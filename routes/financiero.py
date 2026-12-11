@@ -63,6 +63,25 @@ def _fctx():
 # Helpers compartidos (importables desde otros módulos)
 # ---------------------------------------------------------------------------
 
+def comision_amparo(pago):
+    """
+    Lo que le queda a Amparo de un pago (application_fee / marketplace_fee).
+    - Servicio: comision_solicitante (15%) + comision_prestador (7%).
+    - Penalidad por cancelación: comision_monto (la parte de Amparo de la
+      penalidad, cancelacion_amparo_pct; el resto es para el prestador).
+    """
+    if (pago['tipo_pago'] or 'servicio') == 'penalidad':
+        return round(float(pago['comision_monto'] or 0), 2)
+    return round(float(pago['comision_solicitante'] or 0)
+                 + float(pago['comision_prestador'] or 0), 2)
+
+
+def monto_a_cobrar(pago):
+    """Lo que se le cobra al solicitante: monto_bruto + comision_solicitante
+    (en una penalidad comision_solicitante es NULL: se cobra solo la penalidad)."""
+    return round(float(pago['monto_bruto'] or 0) + float(pago['comision_solicitante'] or 0), 2)
+
+
 def cobrar_con_split(db, pago, payment_fields, access_token_prestador):
     """
     Cobra usando el modelo Marketplace de MP: crea el pago con el access_token
@@ -92,8 +111,7 @@ def cobrar_con_split(db, pago, payment_fields, access_token_prestador):
     # 7% (prestador). La comisión de MP la descuenta MP de la parte del
     # prestador (reglas de MP para split 1:1). Ej.: servicio $10.000 → tarjeta
     # $11.500 → Amparo $2.200 → prestador $11.500 - $2.200 - comisión MP.
-    application_fee = round(float(pago['comision_solicitante'] or 0)
-                            + float(pago['comision_prestador'] or 0), 2)
+    application_fee = comision_amparo(pago)
     payment_data = dict(payment_fields)
     payment_data['application_fee'] = application_fee
 
@@ -123,9 +141,10 @@ def crear_preferencia_split(pago, titulo, base_url, access_token_prestador):
     """
     import mercadopago
 
-    monto_total = round(float(pago['monto_bruto'] or 0) + float(pago['comision_solicitante'] or 0), 2)
-    marketplace_fee = round(float(pago['comision_solicitante'] or 0)
-                            + float(pago['comision_prestador'] or 0), 2)
+    # En una penalidad: total = penalidad, marketplace_fee = parte de Amparo
+    # (bug del 11/12/2026: la penalidad salía con marketplace_fee 0).
+    monto_total = monto_a_cobrar(pago)
+    marketplace_fee = comision_amparo(pago)
     pid = pago['id']
     sid = pago['servicio_id']
     preference_data = {
