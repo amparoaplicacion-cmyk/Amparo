@@ -412,6 +412,7 @@ def usuario_nuevo():
                    f'Nuevo usuario registrado: {nombre} {apellido}',
                    f'{tipo.capitalize()} {nombre} {apellido} ({email}) dado de alta.')
         db.commit()
+        _enviar_alta_por_admin(nombre, email, tipo, password)
         flash(
             f'Usuario {nombre} {apellido} creado correctamente. '
             f'Contraseña temporal: {password}',
