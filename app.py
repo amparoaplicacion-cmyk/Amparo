@@ -66,6 +66,12 @@ def remove_csp_header(response):
     return response
 
 
+@app.template_filter('pesos')
+def pesos(valor):
+    from database import formato_pesos
+    return formato_pesos(valor)
+
+
 @app.template_filter('fmt_tel')
 def fmt_tel(tel):
     if not tel:

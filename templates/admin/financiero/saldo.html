@@ -17,7 +17,7 @@
   <div style="font-size:.9rem;color:#666;margin-bottom:.25rem;">Saldo acumulado actual</div>
   <div style="font-size:2.4rem;font-weight:800;
               color:{% if saldo_actual >= 0 %}#1e8449{% else %}#b03a2e{% endif %};">
-    $ {{ '{:,.2f}'.format(saldo_actual) }}
+    $ {{ (saldo_actual)|pesos }}
   </div>
 </div>
 
@@ -34,18 +34,18 @@
   <div style="display:flex;flex-direction:column;gap:.5rem;max-width:420px;">
     <div style="display:flex;justify-content:space-between;font-size:.95rem;">
       <span style="color:#555;">Total cobrado a solicitantes:</span>
-      <span style="font-weight:600;color:#1e8449;">$ {{ '{:,.0f}'.format(total_cobrado + total_penalidad) }}</span>
+      <span style="font-weight:600;color:#1e8449;">$ {{ (total_cobrado + total_penalidad)|pesos }}</span>
     </div>
     <div style="display:flex;justify-content:space-between;font-size:.95rem;">
       <span style="color:#555;">Total pagado a prestadores:</span>
-      <span style="font-weight:600;color:#b03a2e;">$ {{ '{:,.0f}'.format(total_pagado) }}</span>
+      <span style="font-weight:600;color:#b03a2e;">$ {{ (total_pagado)|pesos }}</span>
     </div>
     <div style="border-top:2px solid #1A5276;margin:.5rem 0;"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <span style="font-size:1rem;font-weight:700;color:#1A5276;">SALDO NETO DE AMPARO:</span>
       <span style="font-size:1.5rem;font-weight:800;
                    color:{% if saldo_neto >= 0 %}#1a5276{% else %}#b03a2e{% endif %};">
-        $ {{ '{:,.0f}'.format(saldo_neto) }}
+        $ {{ (saldo_neto)|pesos }}
       </span>
     </div>
   </div>
@@ -71,11 +71,11 @@
     </div>
     <div style="display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:.2rem;">
       <span style="color:#555;">Entradas:</span>
-      <span style="font-weight:600;color:#1e8449;">$ {{ '{:,.0f}'.format(t.total_entrada or 0) }}</span>
+      <span style="font-weight:600;color:#1e8449;">$ {{ (t.total_entrada or 0)|pesos }}</span>
     </div>
     <div style="display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:.2rem;">
       <span style="color:#555;">Salidas:</span>
-      <span style="font-weight:600;color:#b03a2e;">$ {{ '{:,.0f}'.format(t.total_salida or 0) }}</span>
+      <span style="font-weight:600;color:#b03a2e;">$ {{ (t.total_salida or 0)|pesos }}</span>
     </div>
     <div style="display:flex;justify-content:space-between;font-size:.82rem;color:#888;margin-top:.4rem;">
       <span>Cantidad:</span>
@@ -106,14 +106,14 @@
     <tr style="border-bottom:1px solid #f0f0f0;">
       <td style="padding:.65rem 1rem;font-weight:600;">{{ m.mes }}</td>
       <td style="padding:.65rem 1rem;text-align:right;color:#1e8449;">
-        $ {{ '{:,.0f}'.format(m.entradas or 0) }}
+        $ {{ (m.entradas or 0)|pesos }}
       </td>
       <td style="padding:.65rem 1rem;text-align:right;color:#b03a2e;">
-        $ {{ '{:,.0f}'.format(m.salidas or 0) }}
+        $ {{ (m.salidas or 0)|pesos }}
       </td>
       <td style="padding:.65rem 1rem;text-align:right;font-weight:700;
                  color:{% if neto >= 0 %}#1a5276{% else %}#b03a2e{% endif %};">
-        $ {{ '{:,.0f}'.format(neto) }}
+        $ {{ (neto)|pesos }}
       </td>
     </tr>
     {% endfor %}

@@ -100,7 +100,7 @@
         <td>{{ s['prestador_nombre'] }}</td>
         <td>{{ s['categoria_nombre'] or '—' }}</td>
         <td><span class="badge badge-info">{{ s['estado'] }}</span></td>
-        <td>{{ '$ {:,.0f}'.format(s['monto_acordado']) if s['monto_acordado'] else '—' }}</td>
+        <td>{{ ('$ ' ~ (s['monto_acordado']|pesos)) if s['monto_acordado'] else '—' }}</td>
         <td style="text-align:center;">
           {% if s['puntaje'] %}
             <span style="color:#F39C12;">

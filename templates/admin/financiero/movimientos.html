@@ -98,15 +98,15 @@
       <td style="padding:.65rem 1rem;font-size:.85rem;">{{ m.descripcion }}</td>
       <td style="padding:.65rem 1rem;font-size:.9rem;text-align:right;
                  color:#1e8449;font-weight:{% if m.monto_entrada %}600{% else %}400{% endif %};">
-        {% if m.monto_entrada %}$ {{ '{:,.0f}'.format(m.monto_entrada) }}{% else %}—{% endif %}
+        {% if m.monto_entrada %}$ {{ (m.monto_entrada)|pesos }}{% else %}—{% endif %}
       </td>
       <td style="padding:.65rem 1rem;font-size:.9rem;text-align:right;
                  color:#b03a2e;font-weight:{% if m.monto_salida %}600{% else %}400{% endif %};">
-        {% if m.monto_salida %}$ {{ '{:,.0f}'.format(m.monto_salida) }}{% else %}—{% endif %}
+        {% if m.monto_salida %}$ {{ (m.monto_salida)|pesos }}{% else %}—{% endif %}
       </td>
       <td style="padding:.65rem 1rem;font-size:.9rem;text-align:right;font-weight:700;
                  color:{% if m.saldo_acumulado >= 0 %}#1a5276{% else %}#b03a2e{% endif %};">
-        $ {{ '{:,.0f}'.format(m.saldo_acumulado) }}
+        $ {{ (m.saldo_acumulado)|pesos }}
       </td>
       <td style="padding:.65rem 1rem;font-size:.82rem;color:#666;">
         {{ m.referencia or '—' }}

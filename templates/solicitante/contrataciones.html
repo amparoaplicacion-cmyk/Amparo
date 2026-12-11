@@ -149,7 +149,7 @@
     </div>
     <div class="history-row__sub">📅 {{ s.fecha_servicio }} — {{ s.categoria_nombre or '—' }}</div>
     {% if s.total_pagado and s.total_pagado > 0 %}
-    <div class="history-row__sub">💳 Total pagado: $ {{ "{:,.0f}".format(s.total_pagado) }}</div>
+    <div class="history-row__sub">💳 Total pagado: $ {{ s.total_pagado|pesos }}</div>
     {% elif s.monto_acordado %}
     <div class="history-row__sub">💳 ${{ '%.2f'|format(s.monto_acordado) }}</div>
     {% endif %}
