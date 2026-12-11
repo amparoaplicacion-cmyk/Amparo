@@ -25,7 +25,16 @@
 - Perfil del prestador: aviso de que el certificado de antecedentes no se sube desde
   la app (se reenvía el correo del Registro); botón renombrado "Subir certificación
   (cursos, títulos)".
-- Geocerca: pasar a 50 m en la base (configuracion.geofence_radio_metros).
+- Geocerca: 50 m aplicado en producción (11/12).
+- Movimientos: se ve un solo movimiento (#7, penalidad) porque los anteriores se
+  borraron con las limpiezas de datos de prueba; pagos y movimientos coinciden.
+  Las pantallas ahora muestran centavos.
+- Correos: las direcciones web son enlaces que se pueden tocar.
+- Anulación de claves publicadas: ya corrió (marca claves_publicadas_anuladas=1).
+- === AMPARO LISTO PARA OPERAR (11/12/2026) ===
+- Pendientes menores: revisar el Excel del cierre (centavos) del 12/12; borrar o
+  renovar credenciales de la app vieja de MP 3466505023264581; seguir el ticket
+  WCS-58435 (tiempos de liberación del dinero).
 
 ## ** 04/12/2026: PRUEBA EN LO DE JULIA — VINCULACIÓN OK Y COBRO CON SPLIT OK **
 - La vinculación OAuth de Julia FUNCIONÓ (un solo intento, desde SU celular). La causa
