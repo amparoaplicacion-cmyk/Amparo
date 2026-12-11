@@ -32,9 +32,16 @@
 - Correos: las direcciones web son enlaces que se pueden tocar.
 - Anulación de claves publicadas: ya corrió (marca claves_publicadas_anuladas=1).
 - === AMPARO LISTO PARA OPERAR (11/12/2026) ===
-- Pendientes menores: revisar el Excel del cierre (centavos) del 12/12; borrar o
-  renovar credenciales de la app vieja de MP 3466505023264581; seguir el ticket
-  WCS-58435 (tiempos de liberación del dinero).
+- App vieja de MP 3466505023264581: no existe en la cuenta (solo está la 281380903524855). Cerrado.
+- Limpieza (commit 2dea5f8): fuera del repo las fotos/DNI/certificados de prueba de
+  marzo (44 MB) y scripts viejos. Los archivos que suben los usuarios quedan solo en el
+  servidor (.gitignore). limpiar_base.py quedó solo en la compu local.
+- Los datos de prueba en producción (Julia, Nahuel, Kile, servicios, pagos) se
+  CONSERVAN para mostrar la app. Se borran cuando entren usuarios reales: antes,
+  backup de amparo.db; conservar al dueño (usuario 4), los admins y la configuración.
+  Ojo en las demos: los prestadores tienen MP vinculado real, un pago sería real.
+- Pendientes menores: revisar el Excel del cierre (centavos) del 12/12; seguir el
+  ticket WCS-58435 (tiempos de liberación del dinero).
 
 ## ** 04/12/2026: PRUEBA EN LO DE JULIA — VINCULACIÓN OK Y COBRO CON SPLIT OK **
 - La vinculación OAuth de Julia FUNCIONÓ (un solo intento, desde SU celular). La causa
