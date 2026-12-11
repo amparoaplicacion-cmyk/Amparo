@@ -143,7 +143,18 @@ def enviar_email(destinatario, asunto, texto_cuerpo,
                     .replace('{link_app}', app_url + '/login')
                     .replace('{empresa_email}', empresa_email))
 
-    cuerpo_html = texto_cuerpo.replace('\n', '<br>')
+    # Las direcciones web del texto se convierten en enlaces que se pueden
+    # tocar (antes había que copiar y pegar, por ejemplo el de "Olvidé mi
+    # contraseña"). Se deja fuera del enlace un punto o paréntesis final.
+    def _enlace(m):
+        url = m.group(0)
+        resto = ''
+        while url and url[-1] in '.,;:)':
+            resto = url[-1] + resto
+            url = url[:-1]
+        return (f'<a href="{url}" style="color:#2E86C1; word-break:break-all;">'
+                f'{url}</a>{resto}')
+    cuerpo_html = re.sub(r'https?://[^\s<>"]+', _enlace, texto_cuerpo).replace('\n', '<br>')
 
     contacto_partes = []
     if empresa_email:
