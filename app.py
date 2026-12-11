@@ -11,7 +11,6 @@ if os.path.isfile(_secrets_path):
                 os.environ.setdefault(_k.strip(), _v.strip())
 
 from flask import Flask, redirect, session, url_for
-from werkzeug.security import generate_password_hash
 from database import get_db
 from auth import auth_bp
 from routes.admin import admin_bp
@@ -21,7 +20,28 @@ from routes.financiero import financiero_bp
 from init_db import init_db
 
 app = Flask(__name__)
-app.secret_key = os.environ.get('SECRET_KEY', 'amparo-clave-secreta-cambiar-en-produccion')
+def _clave_secreta():
+    """Clave con la que se firman las sesiones. Si no está la variable
+    SECRET_KEY, se usa una clave al azar guardada en el archivo .secret_key
+    (fuera de git). Antes había una clave fija escrita en el código, que es
+    público en GitHub: con ella cualquiera podía armarse una sesión de admin."""
+    clave = os.environ.get('SECRET_KEY', '')
+    if clave and clave != 'amparo-clave-secreta-cambiar-en-produccion':
+        return clave
+    ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.secret_key')
+    if os.path.isfile(ruta):
+        with open(ruta) as f:
+            guardada = f.read().strip()
+        if guardada:
+            return guardada
+    import secrets
+    nueva = secrets.token_hex(32)
+    with open(ruta, 'w') as f:
+        f.write(nueva)
+    return nueva
+
+
+app.secret_key = _clave_secreta()
 
 app.register_blueprint(auth_bp)
 app.register_blueprint(admin_bp)
@@ -66,86 +86,6 @@ def index():
         'solicitante':      '/solicitante/dashboard',
     }
     return redirect(destinos.get(session['tipo'], url_for('auth.login')))
-
-
-# ---------------------------------------------------------------------------
-# Inicialización de admin
-# ---------------------------------------------------------------------------
-
-@app.route('/init')
-def init_admin():
-    from datetime import datetime
-    db = get_db()
-    admin = db.execute(
-        "SELECT id FROM usuarios WHERE tipo_usuario IN ('admin', 'admin_financiero') LIMIT 1"
-    ).fetchone()
-    if admin:
-        return 'Ya existe un administrador', 200
-    pw_hash = generate_password_hash('Nahuel33#', method='pbkdf2:sha256')
-    db.execute(
-        """INSERT INTO usuarios (nombre, apellido, email, password_hash, tipo_usuario, estado, fecha_password)
-           VALUES (?, ?, ?, ?, ?, ?, ?)""",
-        (
-            'Jorge',
-            'Agüero',
-            'jorgeagueroar@yahoo.com.ar',
-            pw_hash,
-            'admin_financiero',
-            'ACTIVA',
-            datetime.now().isoformat(),
-        )
-    )
-    db.commit()
-    return (
-        'Admin creado exitosamente.<br>'
-        'Email: jorgeagueroar@yahoo.com.ar<br>'
-        'Contraseña: Nahuel33#<br>'
-        f'Hash generado: {pw_hash}<br><br>'
-        '<a href="/login">Ir al login</a>'
-    ), 200
-
-
-@app.route('/reset-admin')
-def reset_admin():
-    from datetime import datetime
-    from werkzeug.security import check_password_hash
-    db = get_db()
-    pw_hash = generate_password_hash('Nahuel33#', method='pbkdf2:sha256')
-    now = datetime.now().isoformat()
-    existing = db.execute(
-        "SELECT id FROM usuarios WHERE email='jorgeagueroar@yahoo.com.ar'"
-    ).fetchone()
-    if existing:
-        db.execute(
-            """UPDATE usuarios
-               SET password_hash=?, intentos_fallidos=0, estado='ACTIVA', fecha_password=?
-               WHERE email='jorgeagueroar@yahoo.com.ar'""",
-            (pw_hash, now)
-        )
-        accion = 'Contraseña actualizada.'
-    else:
-        db.execute(
-            """INSERT INTO usuarios (nombre, apellido, email, password_hash, tipo_usuario, estado, intentos_fallidos, fecha_password)
-               VALUES ('Jorge', 'Aguero', ?, ?, 'admin_financiero', 'ACTIVA', 0, ?)""",
-            ('jorgeagueroar@yahoo.com.ar', pw_hash, now)
-        )
-        accion = 'Usuario creado.'
-    db.commit()
-    u = db.execute(
-        "SELECT password_hash, estado, intentos_fallidos, tipo_usuario FROM usuarios WHERE email='jorgeagueroar@yahoo.com.ar'"
-    ).fetchone()
-    verificacion = check_password_hash(u['password_hash'], 'Nahuel33#')
-    return (
-        f'{accion}<br>'
-        'Email: jorgeagueroar@yahoo.com.ar<br>'
-        'Contraseña: Nahuel33#<br>'
-        f'Tipo: {u["tipo_usuario"]}<br>'
-        f'Hash: {u["password_hash"]}<br>'
-        f'Verificación: {verificacion}<br>'
-        f'Estado: {u["estado"]}<br>'
-        f'Intentos fallidos: {u["intentos_fallidos"]}<br><br>'
-        '<a href="/login">Ir al login</a>'
-    ), 200
 
 
 if __name__ == '__main__':

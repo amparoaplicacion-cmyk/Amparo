@@ -66,6 +66,12 @@
       <div class="blocked-divider">o</div>
 
       <p class="blocked-text blocked-text--small">
+        Si no te acordás de la contraseña, podés elegir una nueva (esto también desbloquea la cuenta):
+      </p>
+      <a href="{{ url_for('auth.olvide_password') }}" class="btn btn-primary btn-block" style="margin-bottom:1rem;">
+        Olvidé mi contraseña
+      </a>
+      <p class="blocked-text blocked-text--small">
         Si no recibiste el correo o el enlace ya expiró, contactá al administrador:
       </p>
       <a href="mailto:soporte@amparo.com" class="btn btn-secondary btn-block">

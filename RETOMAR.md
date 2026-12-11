@@ -1,4 +1,31 @@
-# Para retomar el proyecto AMPARO (actualizado el 04/12/2026)
+# Para retomar el proyecto AMPARO (actualizado el 11/12/2026)
+
+## ** 11/12/2026 (tarde): CAMBIOS ANTES DEL LANZAMIENTO **
+- Kile: la consulta mostró que SÍ tiene MP vinculado (los 3 prestadores en 1). Cerrado.
+- "Olvidé mi contraseña": enlace en los 3 logins y en "cuenta bloqueada". Manda un
+  correo con enlace de 2 horas, de un solo uso (/restablecer_password/<token>).
+  Cambiar la contraseña también desbloquea la cuenta. Columnas nuevas en usuarios:
+  token_reset y token_reset_expira (las crea init_db al arrancar). Como es web (PWA),
+  las apps de los celulares lo toman solas: no hay que reinstalarlas.
+- SEGURIDAD (el repositorio de GitHub es PÚBLICO):
+  - Se sacaron /init y /reset-admin de app.py: cualquiera podía poner la contraseña
+    del dueño en un valor que estaba escrito en el código.
+  - init_db ya no crea admin@amparo.com con clave fija ni la imprime en el log. Al
+    arrancar, si un admin tiene una de las claves que estuvieron publicadas, se anula
+    (entrar con "Olvidé mi contraseña").
+  - La clave de sesiones ya no es fija: usa la variable SECRET_KEY o, si no está, una
+    clave al azar guardada en ~/amparo/.secret_key (fuera de git). Al aplicarlo se
+    cierran las sesiones abiertas una vez.
+  - Se borró de pedido_windsurf_seed_datos.txt un token de MP de marzo. Sigue en el
+    historial de git: si es el token actual, hay que regenerarlo en MP.
+- Correos (spam): remitente "AMPARO <...>", Date, Message-ID, versión en texto además
+  del HTML, Reply-To y el logo como imagen publicada (antes iba embebido "data:").
+- Alta desde el panel admin (prestador o solicitante): ahora manda correo con la
+  contraseña temporal y el enlace de ingreso.
+- Perfil del prestador: aviso de que el certificado de antecedentes no se sube desde
+  la app (se reenvía el correo del Registro); botón renombrado "Subir certificación
+  (cursos, títulos)".
+- Geocerca: pasar a 50 m en la base (configuracion.geofence_radio_metros).
 
 ## ** 04/12/2026: PRUEBA EN LO DE JULIA — VINCULACIÓN OK Y COBRO CON SPLIT OK **
 - La vinculación OAuth de Julia FUNCIONÓ (un solo intento, desde SU celular). La causa
@@ -20,8 +47,7 @@
   automático falló (solo existe para penalidades). Hubo que usar el link directo
   /solicitante/contrataciones/<sid>/pagar. Agregar el botón.
 - Limpiar: servicio #28 / pago #26 quedaron PENDIENTE (prueba fallida).
-- Seguridad: el server.log imprime al arrancar "admin@amparo.com / Admin123!" (init_db).
-  Sacar ese print y confirmar que el admin real no usa esa contraseña.
+- Seguridad: (resuelto el 11/12/2026, ver arriba).
 - Ticket MP WCS-58435: se respondió informando el éxito + consulta sobre tarjeta
   guardada en split. Primero se respondió el mail; después el dueño confirmó que quedó
   hecho en el ticket (04/12). Esperar respuesta a la consulta.

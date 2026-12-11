@@ -277,8 +277,31 @@ CONFIGURACION_INICIAL = [
 ]
 
 USUARIOS_PRUEBA = [
-    ('Administrador', 'AMPARO',  'admin@amparo.com',      'Admin123!',  'admin'),
+    ('Administrador', 'AMPARO',  'admin@amparo.com',      None,  'admin'),
 ]
+
+# Contraseñas que estuvieron escritas en el código (el repositorio es público).
+# Si una cuenta de administrador todavía tiene alguna de estas, se anula y hay
+# que entrar con "Olvidé mi contraseña".
+CLAVES_PUBLICADAS = ['Admin123!', 'Nahuel33#']
+
+
+def anular_claves_publicadas(db):
+    from werkzeug.security import check_password_hash
+    import secrets
+    admins = db.execute(
+        "SELECT id, email, password_hash FROM usuarios "
+        "WHERE tipo_usuario IN ('admin', 'admin_financiero')"
+    ).fetchall()
+    for u in admins:
+        if any(check_password_hash(u['password_hash'], c) for c in CLAVES_PUBLICADAS):
+            db.execute(
+                'UPDATE usuarios SET password_hash = ? WHERE id = ?',
+                (generate_password_hash(secrets.token_urlsafe(24), method='pbkdf2:sha256'), u['id'])
+            )
+            print(f"  [SEGURIDAD] Usuario {u['id']}: tenía una contraseña publicada en el código. "
+                  f"Se anuló: entrar con 'Olvidé mi contraseña'.")
+    db.commit()
 
 # Emails de usuarios de prueba que NUNCA deben existir en producción
 USUARIOS_PRUEBA_ELIMINAR = [
@@ -508,6 +531,14 @@ def migrar_usuarios_cobro_automatico(db):
         db.execute("ALTER TABLE usuarios ADD COLUMN fecha_aceptacion_cobro DATETIME")
 
 
+def migrar_usuarios_reset_password(db):
+    cols = {row[1] for row in db.execute('PRAGMA table_info(usuarios)')}
+    if 'token_reset' not in cols:
+        db.execute("ALTER TABLE usuarios ADD COLUMN token_reset TEXT")
+    if 'token_reset_expira' not in cols:
+        db.execute("ALTER TABLE usuarios ADD COLUMN token_reset_expira DATETIME")
+
+
 def migrar_usuarios_check_constraint(db):
     """
     Actualiza el CHECK constraint de tipo_usuario para incluir 'admin_financiero'.
@@ -584,6 +615,7 @@ def init_db():
     migrar_pagos(db)
     migrar_usuarios_cobro_automatico(db)
     migrar_usuarios_check_constraint(db)
+    migrar_usuarios_reset_password(db)
     db.commit()
 
     # 3. Insertar categorías iniciales
@@ -623,10 +655,18 @@ def init_db():
             print(f"  [LIMPIEZA] Usuario de prueba eliminado: {email_prueba}")
     db.commit()
 
-    # 5b. Insertar usuarios necesarios (solo admin)
-    for nombre, apellido, email, password, tipo in USUARIOS_PRUEBA:
+    # 5b. Si la base no tiene ningún administrador, crear uno con una
+    #     contraseña al azar (se muestra una sola vez en el log).
+    anular_claves_publicadas(db)
+    hay_admin = db.execute(
+        "SELECT 1 FROM usuarios WHERE tipo_usuario IN ('admin', 'admin_financiero') LIMIT 1"
+    ).fetchone()
+    for nombre, apellido, email, password, tipo in ([] if hay_admin else USUARIOS_PRUEBA):
         existe = db.execute('SELECT id FROM usuarios WHERE email = ?', (email,)).fetchone()
         if not existe:
+            import secrets
+            password = secrets.token_urlsafe(12) + '#A'
+            print(f"  [ALTA] Admin inicial {email} — contraseña temporal: {password}")
             uid = db.execute(
                 '''INSERT OR IGNORE INTO usuarios
                    (nombre, apellido, email, password_hash, tipo_usuario,
@@ -662,11 +702,6 @@ def init_db():
     for t in tablas:
         print(f"    OK  {t}")
 
-    print("\n  Usuarios de prueba:")
-    print(f"  {'Tipo':<12} {'Email':<30} {'Password'}")
-    print(f"  {'-'*12} {'-'*30} {'-'*10}")
-    for nombre, apellido, email, password, tipo in USUARIOS_PRUEBA:
-        print(f"  {tipo:<12} {email:<30} {password}")
     print("=" * 55 + "\n")
 
     db.close()

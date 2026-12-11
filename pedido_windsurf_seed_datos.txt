@@ -51,8 +51,8 @@ manualmente una sola vez.
   geofence_radio_metros = 50
   confirmacion_horas_limite = 2
   mp_modo = sandbox
-  mp_access_token = APP_USR-3466505023264581-032209-9f50d4a2d6acd245ff4a0c7d80f83b46-3284095586
-  mp_public_key = APP_USR-bf351279-88b0-4ef1-9e97-94fdebf12880
+  mp_access_token = (quitado: no guardar tokens en el repositorio)
+  mp_public_key = (quitado)
   app_url = https://amparo-production.up.railway.app
   admin_financiero_email = jorgeagueroar@yahoo.com.ar
   antecedentes_vigencia_meses = 12

@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta
 from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.utils import formataddr, formatdate, make_msgid
 
 from flask import (Blueprint, flash, redirect, render_template,
                    request, session, url_for)
@@ -132,10 +133,9 @@ def enviar_email(destinatario, asunto, texto_cuerpo,
         return False
 
     app_url       = _cfg_db('app_url', 'http://127.0.0.1:5000')
-    logo_b64      = _get_logo_base64()
     empresa_email = _cfg_db('empresa_email', '')
     empresa_web   = _cfg_db('empresa_web', '')
-    print(f"[EMAIL] Logo b64 len={len(logo_b64)} | empresa_email='{empresa_email}' | para={destinatario}")
+    print(f"[EMAIL] empresa_email='{empresa_email}' | para={destinatario}")
 
     # Red de seguridad: si una plantilla trae {link_app} (o {empresa_email})
     # y quien manda el correo no lo reemplazó, poner el enlace de ingreso.
@@ -172,7 +172,7 @@ def enviar_email(destinatario, asunto, texto_cuerpo,
                 style="background-color:#EAF4FB;
                        padding: 30px 40px 20px;
                        border-radius: 12px 12px 0 0;">
-              <img src="data:image/svg+xml;base64,{logo_b64}"
+              <img src="{app_url}/static/img/amparo_logo.png"
                    alt="AMPARO"
                    width="280"
                    style="width:280px; height:auto; display:block; margin:0 auto;">
@@ -228,11 +228,31 @@ def enviar_email(destinatario, asunto, texto_cuerpo,
 </body>
 </html>"""
 
+    # Cabeceras y formato que piden Gmail/Yahoo/Hotmail para no mandar a spam:
+    # remitente con nombre, fecha, Message-ID, versión en texto además del HTML,
+    # y el logo como imagen publicada (las imágenes "data:" embebidas en el
+    # HTML suelen bloquearse y suman puntos de spam).
+    if '<' not in (remitente or ''):
+        remitente = formataddr(('AMPARO', smtp_user))
+    texto_plano = (texto_cuerpo
+                   + '\n\n--\nAMPARO'
+                   + (f'\n{empresa_email}' if empresa_email else '')
+                   + (f'\n{empresa_web}' if empresa_web else '')
+                   + '\n\nEste correo fue enviado automáticamente por AMPARO.')
+
+    alternativa = MIMEMultipart('alternative')
+    alternativa.attach(MIMEText(texto_plano, 'plain', 'utf-8'))
+    alternativa.attach(MIMEText(html, 'html', 'utf-8'))
+
     msg = MIMEMultipart('mixed')
-    msg['Subject'] = asunto
-    msg['From']    = remitente
-    msg['To']      = destinatario
-    msg.attach(MIMEText(html, 'html'))
+    msg['Subject']    = asunto
+    msg['From']       = remitente
+    msg['To']         = destinatario
+    msg['Date']       = formatdate(localtime=True)
+    msg['Message-ID'] = make_msgid(domain=(smtp_user.split('@')[-1] or 'amparo'))
+    if empresa_email and empresa_email.lower() != smtp_user.lower():
+        msg['Reply-To'] = empresa_email
+    msg.attach(alternativa)
 
     if adjunto_path and os.path.exists(adjunto_path):
         with open(adjunto_path, 'rb') as f:
@@ -258,6 +278,7 @@ def enviar_email(destinatario, asunto, texto_cuerpo,
             'to':          [{'email': destinatario}],
             'subject':     asunto,
             'htmlContent': html,
+            'textContent': texto_plano,
         }
         if adjunto_path:
             print(f"[BREVO] adjunto_path={adjunto_path} existe={os.path.exists(adjunto_path)}")
@@ -543,6 +564,109 @@ def desbloquear(token):
 
     flash('Tu cuenta fue desbloqueada exitosamente. Ya podés iniciar sesión.', 'success')
     return redirect(url_for('auth.login'))
+
+
+# ---------------------------------------------------------------------------
+# Olvidé mi contraseña
+# ---------------------------------------------------------------------------
+
+VIGENCIA_RESET_HORAS = 2
+
+LOGIN_POR_TIPO = {
+    'prestador':   '/prestador/login',
+    'solicitante': '/solicitante/login',
+}
+
+
+@auth_bp.route('/olvide_password', methods=['GET', 'POST'])
+def olvide_password():
+    """Pide el correo y manda un enlace para elegir una contraseña nueva.
+    Siempre muestra el mismo mensaje, exista o no el correo, para no revelar
+    qué correos están registrados."""
+    if request.method == 'POST':
+        email = request.form.get('email', '').strip().lower()
+        if not email:
+            flash('Ingresá tu correo electrónico.', 'error')
+            return render_template('olvide_password.html')
+
+        db      = get_db()
+        usuario = db.execute('SELECT * FROM usuarios WHERE email = ?', (email,)).fetchone()
+        if usuario and usuario['estado'] != 'INACTIVA':
+            token  = secrets.token_urlsafe(32)
+            expira = (datetime.now() + timedelta(hours=VIGENCIA_RESET_HORAS)).isoformat()
+            db.execute('UPDATE usuarios SET token_reset = ?, token_reset_expira = ? WHERE id = ?',
+                       (token, expira, usuario['id']))
+            db.commit()
+
+            app_url = _cfg_db('app_url', os.environ.get('BASE_URL', 'http://127.0.0.1:5000'))
+            link    = f"{app_url}/restablecer_password/{token}"
+            cuerpo  = (
+                f"Hola {usuario['nombre']},\n\n"
+                "Recibimos un pedido para cambiar la contraseña de tu cuenta de AMPARO.\n\n"
+                f"Para elegir una contraseña nueva entrá a este enlace "
+                f"(vale por {VIGENCIA_RESET_HORAS} horas y se puede usar una sola vez):\n"
+                f"{link}\n\n"
+                "Si no lo pediste vos, ignorá este correo: tu contraseña actual sigue igual."
+            )
+            enviar_email(usuario['email'], 'AMPARO — Cambiá tu contraseña', cuerpo)
+            print(f"[AMPARO] Pedido de cambio de contraseña para usuario {usuario['id']}")
+
+        return render_template('olvide_password.html', enviado=True, email=email)
+
+    return render_template('olvide_password.html')
+
+
+def _usuario_por_token_reset(db, token):
+    usuario = db.execute('SELECT * FROM usuarios WHERE token_reset = ?', (token,)).fetchone()
+    if not usuario or not usuario['token_reset_expira']:
+        return None
+    if datetime.now() > datetime.fromisoformat(usuario['token_reset_expira']):
+        return None
+    return usuario
+
+
+@auth_bp.route('/restablecer_password/<token>', methods=['GET', 'POST'])
+def restablecer_password(token):
+    db      = get_db()
+    usuario = _usuario_por_token_reset(db, token)
+    accion  = url_for('auth.restablecer_password', token=token)
+
+    if not usuario:
+        flash('El enlace no es válido o ya venció. Pedí uno nuevo.', 'error')
+        return redirect(url_for('auth.olvide_password'))
+
+    if request.method == 'POST':
+        nueva     = request.form.get('nueva_password', '')
+        confirmar = request.form.get('confirmar_password', '')
+
+        valida, errores = validar_password(nueva)
+        if not valida:
+            flash('La contraseña debe tener ' + ', '.join(errores) + '.', 'error')
+            return render_template('cambiar_password.html', reset=True, accion=accion)
+        if nueva != confirmar:
+            flash('Las contraseñas no coinciden.', 'error')
+            return render_template('cambiar_password.html', reset=True, accion=accion)
+
+        fecha_hoy  = date.today().isoformat()
+        fecha_venc = (date.today() + timedelta(days=VIGENCIA_PASSWORD_DIAS)).isoformat()
+        # Cambiar la contraseña también desbloquea la cuenta (si estaba
+        # bloqueada por intentos fallidos) e invalida el enlace.
+        db.execute(
+            '''UPDATE usuarios
+               SET password_hash = ?, fecha_password = ?, fecha_vencimiento = ?,
+                   estado = 'ACTIVA', intentos_fallidos = 0,
+                   token_reset = NULL, token_reset_expira = NULL,
+                   token_desbloqueo = NULL, token_expira = NULL
+               WHERE id = ?''',
+            (generate_password_hash(nueva, method='pbkdf2:sha256'),
+             fecha_hoy, fecha_venc, usuario['id'])
+        )
+        db.commit()
+        session.clear()
+        flash('Listo, tu contraseña fue cambiada. Ya podés ingresar con la nueva.', 'success')
+        return redirect(LOGIN_POR_TIPO.get(usuario['tipo_usuario'], url_for('auth.login')))
+
+    return render_template('cambiar_password.html', reset=True, accion=accion)
 
 
 @auth_bp.route('/admin/desbloquear/<int:usuario_id>')

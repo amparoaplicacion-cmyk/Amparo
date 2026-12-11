@@ -825,6 +825,26 @@ def prestador_calificacion_moderar(pid, rid):
 # Gestión de Prestadores — Nuevo
 # ---------------------------------------------------------------------------
 
+def _enviar_alta_por_admin(nombre, email, tipo, password):
+    """Correo para un usuario que dio de alta el administrador desde el panel:
+    le pasa la contraseña temporal y el enlace de ingreso de su app."""
+    app_url  = _cfg_db('app_url', 'http://127.0.0.1:5000')
+    link_app = app_url + {'prestador': '/prestador/login',
+                          'solicitante': '/solicitante/login'}.get(tipo, '/login')
+    cuerpo = (
+        f'¡Hola {nombre}!\n\n'
+        'El equipo de AMPARO te creó una cuenta.\n\n'
+        f'Tu correo de ingreso es: {email}\n'
+        f'Tu contraseña temporal es: {password}\n\n'
+        'La primera vez que ingreses te vamos a pedir que elijas una contraseña nueva.\n\n'
+        f'Para ingresar entrá acá: {link_app}'
+    )
+    try:
+        enviar_email(email, '¡Bienvenido/a a AMPARO! Tus datos de ingreso', cuerpo)
+    except Exception as e:
+        print(f'[AMPARO] Error enviando correo de alta por admin a {email}: {e}')
+
+
 @admin_bp.route('/prestadores/nuevo', methods=['GET', 'POST'])
 def prestador_nuevo():
     db         = get_db()
@@ -897,6 +917,7 @@ def prestador_nuevo():
                    f'Nuevo prestador registrado: {nombre} {apellido}',
                    f'Prestador {nombre} {apellido} ({email}) dado de alta.')
         db.commit()
+        _enviar_alta_por_admin(nombre, email, 'prestador', password)
         flash(
             f'Prestador {nombre} {apellido} creado correctamente. '
             f'Contraseña temporal: {password}',
@@ -1551,6 +1572,7 @@ def solicitante_nueva():
                    f'Nuevo solicitante registrado: {nombre} {apellido}',
                    f'Solicitante {nombre} {apellido} ({email}) dado de alta.')
         db.commit()
+        _enviar_alta_por_admin(nombre, email, 'solicitante', password)
         flash(
             f'Familia {nombre} {apellido} creada correctamente. '
             f'Contraseña temporal: {password}',

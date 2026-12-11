@@ -30,7 +30,7 @@
 
   Tipo          Email                     Password
   ------------  ------------------------  ----------
-  admin         admin@amparo.com          Admin123!
+  admin         admin@amparo.com          (contraseña: no se guarda acá)
   prestador     prestador@amparo.com      Prest123!
   familia       familia@amparo.com        Famil123!
 
@@ -260,7 +260,7 @@ USUARIOS DE PRUEBA
 
   Tipo          Email                     Password
   ------------  ------------------------  ----------
-  admin         admin@amparo.com          Admin123!
+  admin         admin@amparo.com          (contraseña: no se guarda acá)
   prestador     prestador@amparo.com      Prest123!
   familia       familia@amparo.com        Famil123!
 

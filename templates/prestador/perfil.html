@@ -56,6 +56,12 @@
     </div>
     Al solicitarlo, indicá que te lo remitan a:<br>
     <strong>amparo.aplicacion@gmail.com</strong> con tu nombre completo en el asunto.<br><br>
+    <div style="background:#FEF5E7;border:1px solid #F5CBA7;border-radius:6px;padding:.5rem .6rem;margin-bottom:.6rem;color:#784212;">
+      ⚠️ <strong>El certificado de antecedentes no se sube desde la app.</strong>
+      Tiene que llegarnos directamente del Registro Nacional de Reincidencia.
+      Si ya lo tenés en tu correo, reenviá ese mismo correo del Registro (sin modificarlo)
+      a <strong>amparo.aplicacion@gmail.com</strong>.
+    </div>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
       <a href="https://www.argentina.gob.ar/justicia/reincidencia/antecedentespenales"
          target="_blank" rel="noopener"
@@ -78,11 +84,11 @@
         enctype="multipart/form-data" style="margin-bottom:.5rem;">
     <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
       <label style="background:#1E8449;color:#fff;padding:.45rem .9rem;border-radius:20px;font-size:.82rem;cursor:pointer;display:inline-block;">
-        📎 Subir certificado
+        📎 Subir certificación (cursos, títulos)
         <input type="file" name="certificado" accept=".pdf,.jpg,.jpeg,.png"
                style="display:none;" onchange="this.form.submit()">
       </label>
-      <span style="font-size:.78rem;color:#888;">PDF, JPG, PNG — máx. 10MB</span>
+      <span style="font-size:.78rem;color:#888;">PDF, JPG, PNG — máx. 10MB. No es para el certificado de antecedentes.</span>
     </div>
   </form>
   {% if prestador.certificado_url %}
