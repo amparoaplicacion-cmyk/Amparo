@@ -94,6 +94,18 @@
   Falta: borrar el pago y el movimiento falsos de $170 (referencia AUTO-PENALIDAD) y
   averiguar por qué Kile (sin MP vinculado) pudo aceptar el servicio. Hay que repetir la
   prueba con un prestador vinculado (Julia).
+- 11/12 (tarde): penalidad repetida con Julia → OK: cobro real de $0,33 (Julia $0,22, AMPARO $0,10).
+  Se pagó con el débito Patagonia, pero el celular tenía abierta la cuenta MP de AMPARO, así que
+  MP lo mostró como pago desde esa cuenta (para probar: ventana de incógnito). Correo con
+  detalle de la penalidad (commit c6cf63f).
+- Bloqueo de cuenta: el correo de bloqueo no traía el enlace (el texto guardado decía
+  "fue desbloqueada"). Corregido (eeca9c6). Bloqueo, desbloqueo por correo y desbloqueo desde
+  el panel → OK.
+- Reseteo de contraseña desde el admin → OK (el enlace ahora va al ingreso según el tipo de usuario, a64f6cf).
+- Mi cuenta, búsqueda, contacto, reclamos, notificaciones, reportes y movimientos → OK.
+- === PLAN DE PRUEBAS COMPLETO (11/12/2026) ===
+- Sin verificar: por qué Kile (sin MP vinculado) pudo aceptar un servicio. Revisar mp_client_id y
+  quién está vinculado (consulta en el chat del 11/12).
 - (Plan original) probar cancelación SIN penalidad y CON penalidad (y sus correos).
   Después: bloqueo de login, Mi cuenta del solicitante, búsqueda, admin (config/reportes/
   movimientos/cierres), contacto, reclamos y notificaciones.
