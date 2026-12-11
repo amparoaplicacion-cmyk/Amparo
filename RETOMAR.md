@@ -87,7 +87,14 @@
   a amparo.aplicacion@gmail.com y el admin lo carga. El botón "Subir certificado" del perfil
   es de CERTIFICACIONES (cursos/títulos) y confunde. PROPUESTO, sin respuesta todavía: aviso claro
   bajo Antecedentes y cambiar el nombre del botón a "Subir certificación (cursos, títulos)".
-- MAÑANA 10/12: probar cancelación SIN penalidad y CON penalidad (y sus correos).
+- 11/12: cancelación SIN penalidad → OK. CON penalidad → la penalidad NUNCA se cobraba
+  (se marcaba como cobrada sin llamar a MP) y el correo usaba el recibo de servicio.
+  CORREGIDO (commit a752c86): se cobra por Checkout Pro con split (marketplace_fee = 30%
+  de AMPARO), bloquea pedidos nuevos hasta pagarla y tiene correos propios.
+  Falta: borrar el pago y el movimiento falsos de $170 (referencia AUTO-PENALIDAD) y
+  averiguar por qué Kile (sin MP vinculado) pudo aceptar el servicio. Hay que repetir la
+  prueba con un prestador vinculado (Julia).
+- (Plan original) probar cancelación SIN penalidad y CON penalidad (y sus correos).
   Después: bloqueo de login, Mi cuenta del solicitante, búsqueda, admin (config/reportes/
   movimientos/cierres), contacto, reclamos y notificaciones.
 
