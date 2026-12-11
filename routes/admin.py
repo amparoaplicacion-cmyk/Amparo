@@ -3231,7 +3231,7 @@ MAIL_CLAVES = [
     ('recibo_pago',               'Recibo de pago (solicitante)',         '{nombre} {prestador_nombre} {fecha_servicio} {hora_inicio} {hora_fin} {monto_servicio} {comision} {total_pagado}'),
     ('pago_liquidado',            'Pago liquidado (prestador)',           '{nombre} {monto_neto} {metodo_cobro} {fecha_liquidacion}'),
     ('cancelacion_sin_penalidad', 'Cancelación sin penalidad',           '{nombre} {prestador_nombre} {fecha_servicio} {hora_inicio} {hora_fin}'),
-    ('cancelacion_con_penalidad', 'Cancelación con penalidad',           '{nombre} {prestador_nombre} {fecha_servicio} {hora_inicio} {hora_fin} {monto_penalidad}'),
+    ('cancelacion_con_penalidad', 'Cancelación con penalidad',           '{nombre} {prestador_nombre} {fecha_servicio} {hora_inicio} {hora_fin} {monto_penalidad} {detalle_penalidad}'),
     ('respuesta_contacto',        'Respuesta a mensaje de contacto',     '{nombre} {tipo_contacto} {asunto_mensaje} {respuesta_admin}'),
 ]
 

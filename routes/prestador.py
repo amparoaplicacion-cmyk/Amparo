@@ -495,6 +495,24 @@ def _enviar_correos_penalidad(enviar_email, _cfg_db, pago, servicio, sol, pre, f
     (Antes se usaba el recibo de servicio: decía "Subtotal del servicio" y
     "Comisión AMPARO $0" — prueba del 11/12/2026.)"""
     app_url = _cfg_db('app_url', 'http://127.0.0.1:5000')
+    # Detalle de la penalidad (pedido del dueño 11/12/2026: el correo solo
+    # decía el total). Ej.: servicio $1.700 → 10% = $170 → prestador $119 + AMPARO $51.
+    bruto       = float(pago['monto_bruto'] or 0)
+    parte_amp   = round(float(pago['comision_monto'] or 0), 2)
+    parte_pres  = round(bruto - parte_amp, 2)
+    monto_serv  = float((servicio['monto_estimado'] or servicio['monto_acordado'] or 0)
+                        if servicio else 0)
+    pct_pen     = round(bruto * 100 / monto_serv) if monto_serv else None
+    detalle = 'Detalle de la penalidad:\n'
+    if monto_serv:
+        detalle += f'Valor del servicio cancelado: $ {formato_pesos(monto_serv)}\n'
+    if pct_pen:
+        detalle += f'Penalidad ({pct_pen}% del servicio): $ {formato_pesos(bruto)}\n'
+    else:
+        detalle += f'Penalidad: $ {formato_pesos(bruto)}\n'
+    detalle += (f'  · Compensación al prestador: $ {formato_pesos(parte_pres)}\n'
+                f'  · Gestión AMPARO: $ {formato_pesos(parte_amp)}\n'
+                f'Total cobrado: $ {formato_pesos(bruto)}')
     if sol:
         asunto = _cfg_db('mail_cancelacion_con_penalidad_asunto',
                          'Servicio cancelado con penalidad — AMPARO')
@@ -513,6 +531,15 @@ def _enviar_correos_penalidad(enviar_email, _cfg_db, pago, servicio, sol, pre, f
             .replace('{monto_penalidad}',  formato_pesos(pago['monto_bruto']))
             .replace('{link_app}',         app_url + '/solicitante/dashboard')
         )
+        # El texto se edita desde Admin › Configuración › Mails: si no trae
+        # {detalle_penalidad}, el detalle se agrega al final igual.
+        link_sol = app_url + '/solicitante/dashboard'
+        if '{detalle_penalidad}' in texto:
+            texto = texto.replace('{detalle_penalidad}', detalle)
+        elif link_sol in texto:
+            texto = texto.replace(link_sol, detalle + '\n\n' + link_sol, 1)
+        else:
+            texto = texto.rstrip() + '\n\n' + detalle
         r1 = enviar_email(sol['email'], asunto, texto)
         print(f"[CORREO] Penalidad solicitante {sol['email']}: {'OK' if r1 is not False else 'ERROR'}")
     if pre:
