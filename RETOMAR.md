@@ -40,8 +40,11 @@
   CONSERVAN para mostrar la app. Se borran cuando entren usuarios reales: antes,
   backup de amparo.db; conservar al dueño (usuario 4), los admins y la configuración.
   Ojo en las demos: los prestadores tienen MP vinculado real, un pago sería real.
-- Pendientes menores: revisar el Excel del cierre (centavos) del 12/12; seguir el
-  ticket WCS-58435 (tiempos de liberación del dinero).
+- 12/12: Excel del cierre llegó con centavos. OK.
+- 12/12: decisión del dueño sobre los plazos de MP: el plazo en que MP libera el dinero
+  al prestador es tema de cada prestador con MP; el de la comisión de AMPARO se acepta
+  como venga (igual que una venta común). Ticket WCS-58435: no se necesita nada más.
+  SIN PENDIENTES.
 
 ## ** 04/12/2026: PRUEBA EN LO DE JULIA — VINCULACIÓN OK Y COBRO CON SPLIT OK **
 - La vinculación OAuth de Julia FUNCIONÓ (un solo intento, desde SU celular). La causa
